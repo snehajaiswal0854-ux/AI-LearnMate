@@ -1,0 +1,3593 @@
+import { useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import { checkBackend } from "./services/api";
+import "./App.css";
+
+const API_URL = "http://127.0.0.1:8000";
+
+// ======================================
+// INTERACTIVE LEARNING ITEM
+// ======================================
+
+function LearningItem({
+  item,
+  week,
+  roadmapTopic,
+  token,
+  roadmapId,
+  itemKey,
+  initiallyCompleted,
+  onCompletionChange,
+}) {
+  const [question, setQuestion] = useState("");
+  const [conversation, setConversation] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const [lesson, setLesson] = useState("");
+  const [lessonLoading, setLessonLoading] = useState(false);
+  const [lessonError, setLessonError] = useState("");
+  const [lessonOpen, setLessonOpen] = useState(false);
+
+  const [completed, setCompleted] = useState(Boolean(initiallyCompleted));
+  const [completionLoading, setCompletionLoading] = useState(false);
+
+  useEffect(() => {
+    setCompleted(Boolean(initiallyCompleted));
+  }, [initiallyCompleted]);
+
+  const handleCompletion = async () => {
+    if (!roadmapId || !token || completionLoading) return;
+
+    const newCompleted = !completed;
+    setCompletionLoading(true);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/roadmaps/history/${roadmapId}/progress`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            item_key: itemKey,
+            completed: newCompleted,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to update progress.");
+      }
+
+      setCompleted(newCompleted);
+      onCompletionChange?.(itemKey, newCompleted);
+    } catch (err) {
+      alert(err.message || "Unable to save progress.");
+    } finally {
+      setCompletionLoading(false);
+    }
+  };
+
+  const handleStartLesson = async () => {
+    if (lesson) {
+      setLessonOpen((previous) => !previous);
+      return;
+    }
+
+    setLessonLoading(true);
+    setLessonError("");
+    setLessonOpen(true);
+
+    const lessonPrompt = `
+You are an expert, friendly, and fun programming teacher.
+
+Main subject: ${roadmapTopic}
+Week: ${week}
+Lesson topic: ${item}
+
+Create a complete beginner-friendly interactive learning lesson.
+
+Use emojis in headings and explanations.
+
+## 🎯 1. What You Will Learn
+Explain the learning goals.
+
+## 📚 2. Simple Explanation
+Explain the topic step by step for a beginner.
+
+## 🌍 3. Real-Life Example
+Give an interesting everyday example.
+
+## 💡 4. Fun Fact
+Share one surprising fact about this topic.
+
+## 💻 5. Practical Programming Example
+Give a programming example with code, if relevant.
+Explain the code line by line.
+
+## ⭐ 6. Important Points
+List important things to remember.
+
+## ⚠️ 7. Common Mistakes
+Explain common beginner mistakes.
+
+## 🧠 8. Quick Challenge
+Give one small question. Do not reveal the answer.
+
+## 🚀 9. Practice Yourself
+Give two practical tasks. Do not reveal their solutions.
+
+## 🌟 10. Learning Tip
+Give one useful learning tip.
+
+Make the lesson detailed, friendly, and enjoyable.
+`;
+
+    try {
+      const response = await fetch(`${API_URL}/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: lessonPrompt }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to generate lesson.");
+      }
+
+      setLesson(data.answer || data.response || "No lesson received.");
+    } catch (err) {
+      setLessonError(err.message || "Something went wrong.");
+    } finally {
+      setLessonLoading(false);
+    }
+  };
+
+  const handleAsk = async (e) => {
+    e.preventDefault();
+
+    if (!question.trim() || loading) return;
+
+    const studentQuestion = question.trim();
+    setQuestion("");
+    setError("");
+
+    const history = conversation
+      .map((message) => `${message.role}: ${message.content}`)
+      .join("\n");
+
+    setLoading(true);
+
+    const fullQuestion = `
+You are a friendly personal AI tutor.
+
+Main learning subject: ${roadmapTopic}
+Week: ${week}
+Selected topic or task: ${item}
+
+Teach the student step by step in simple beginner-friendly language.
+Use examples, emojis, and code where useful.
+Answer the exact question.
+For follow-up questions, use the previous conversation.
+
+Previous conversation:
+${history || "No previous questions."}
+
+Student's question:
+${studentQuestion}
+`;
+
+    try {
+      const response = await fetch(`${API_URL}/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: fullQuestion }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to get an answer.");
+      }
+
+      const aiAnswer =
+        data.answer || data.response || "No answer received.";
+
+      setConversation((previous) => [
+        ...previous,
+        { role: "You", content: studentQuestion },
+        { role: "AI Tutor", content: aiAnswer },
+      ]);
+    } catch (err) {
+      setError(err.message || "Something went wrong.");
+      setQuestion(studentQuestion);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className={`learning-item ${completed ? "learning-completed" : ""}`}>
+      <div className="learning-item-title">
+        <span>{item}</span>
+        <span className="topic-label">
+          {completed ? "Completed ✓" : "AI Learning"}
+        </span>
+      </div>
+
+      <div className="interactive-actions">
+        <button
+          type="button"
+          className="start-lesson-button"
+          onClick={handleStartLesson}
+          disabled={lessonLoading}
+        >
+          {lessonLoading
+            ? "Preparing Your Lesson..."
+            : lessonOpen
+            ? "Hide Lesson"
+            : lesson
+            ? "Continue Learning"
+            : "🚀 Start Learning"}
+        </button>
+
+        <button
+          type="button"
+          className="complete-lesson-button"
+          onClick={handleCompletion}
+          disabled={completionLoading || !roadmapId}
+        >
+          {completionLoading
+            ? "Saving..."
+            : completed
+            ? "Undo Complete"
+            : "✓ Mark as Completed"}
+        </button>
+      </div>
+
+      {lessonError && <p className="error">{lessonError}</p>}
+
+      {lessonOpen && (
+        <div className="interactive-lesson">
+          <div className="interactive-lesson-heading">
+            <h3>📖 Learn: {item}</h3>
+            <p>Week {week} · Your personal learning lesson</p>
+          </div>
+
+          {lessonLoading ? (
+            <p className="lesson-loading">
+              ✨ Your AI teacher is preparing your lesson...
+            </p>
+          ) : (
+            lesson && (
+              <div className="markdown-answer lesson-content">
+                <ReactMarkdown>{lesson}</ReactMarkdown>
+              </div>
+            )
+          )}
+        </div>
+      )}
+
+      <div className="personal-tutor">
+        <h4>🤖 Personal AI Tutor</h4>
+        <p>
+          Have a doubt about this topic? Ask your AI tutor and get a
+          simple explanation.
+        </p>
+
+        <form onSubmit={handleAsk} className="learning-question-form">
+          <textarea
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder={`💬 Ask anything about ${item}...`}
+            rows="2"
+            required
+          />
+
+          <button type="submit" disabled={loading || !question.trim()}>
+            {loading ? "AI is explaining..." : "✨ Ask My Tutor"}
+          </button>
+        </form>
+
+        {error && <p className="error">{error}</p>}
+
+        {conversation.map((message, index) => (
+          <div className="learning-message" key={index}>
+            <strong>{message.role}</strong>
+            <div className="markdown-answer">
+              <ReactMarkdown>{message.content}</ReactMarkdown>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ======================================
+// ROADMAP STEP HELPER
+// ======================================
+
+function getRoadmapSteps(roadmap) {
+  const steps = [];
+
+  (roadmap?.weeks || []).forEach((week) => {
+    (week.topics || []).forEach((item, index) => {
+      steps.push({
+        key: `week-${week.week}-topic-${index}`,
+        item,
+        week: week.week,
+        weekTitle: week.title,
+        type: "topic",
+        goal: week.goal,
+      });
+    });
+
+    (week.tasks || []).forEach((item, index) => {
+      steps.push({
+        key: `week-${week.week}-task-${index}`,
+        item,
+        week: week.week,
+        weekTitle: week.title,
+        type: "task",
+        goal: week.goal,
+      });
+    });
+  });
+
+  if (roadmap?.mini_project) {
+    steps.push({
+      key: "mini-project",
+      item: `Mini Project: ${roadmap.mini_project}`,
+      week: "Final",
+      weekTitle: "Final Mini Project",
+      type: "project",
+      goal: "Complete your final project.",
+    });
+  }
+
+  return steps;
+}
+
+// ======================================
+// MAIN APP
+// ======================================
+
+function App() {
+  const [status, setStatus] = useState("Checking...");
+
+  // Sidebar navigation
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [activePage, setActivePage] = useState("home");
+
+  // ======================================
+  // AUTHENTICATION
+  // ======================================
+
+  // Persistent login: prefer localStorage.
+  // The sessionStorage fallback migrates older saved sessions.
+  const [token, setToken] = useState(
+    () =>
+      localStorage.getItem("learnmate_token") ||
+      sessionStorage.getItem("learnmate_token") ||
+      ""
+  );
+
+  const [user, setUser] = useState(null);
+  const [authMode, setAuthMode] = useState("login");
+  const [authName, setAuthName] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [authChecking, setAuthChecking] = useState(true);
+
+  // Login password visibility
+  const [showAuthPassword, setShowAuthPassword] = useState(false);
+
+  // ======================================
+  // UPDATE PASSWORD SETTINGS
+  // ======================================
+
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmNewPassword, setShowConfirmNewPassword] =
+    useState(false);
+
+  const [changePasswordLoading, setChangePasswordLoading] =
+    useState(false);
+  const [changePasswordMessage, setChangePasswordMessage] = useState("");
+  const [changePasswordError, setChangePasswordError] = useState("");
+
+  // ======================================
+  // PASSWORD RECOVERY
+  // ======================================
+
+  const [resetOTP, setResetOTP] = useState("");
+  const [resetPassword, setResetPassword] = useState("");
+  const [confirmResetPassword, setConfirmResetPassword] = useState("");
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetMessage, setResetMessage] = useState("");
+
+  // Chat history
+  const [chats, setChats] = useState([]);
+  const [currentChatId, setCurrentChatId] = useState(null);
+  const [chatMessages, setChatMessages] = useState([]);
+  const [chatError, setChatError] = useState("");
+
+  // Navigation
+  const navigateToPage = (page) => {
+    setActivePage(page);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleCardKeyDown = (e, page) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      navigateToPage(page);
+    }
+  };
+
+  // Doubt Solver
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  // Camera, gallery and microphone
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [imageError, setImageError] = useState("");
+  const galleryInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
+
+  // Microphone states
+  const [isListening, setIsListening] = useState(false);
+  const [speechError, setSpeechError] = useState("");
+  const recognitionRef = useRef(null);
+
+  // Quiz
+  const [topic, setTopic] = useState("");
+  const [numQuestions, setNumQuestions] = useState(5);
+  const [quiz, setQuiz] = useState([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [selectedAnswer, setSelectedAnswer] = useState("");
+  const [score, setScore] = useState(0);
+  const [quizLoading, setQuizLoading] = useState(false);
+  const [quizFinished, setQuizFinished] = useState(false);
+  const [quizError, setQuizError] = useState("");
+  const [quizId, setQuizId] = useState(null);
+  const [quizAnswers, setQuizAnswers] = useState([]);
+  const [quizHistory, setQuizHistory] = useState([]);
+  const [quizHistoryLoading, setQuizHistoryLoading] = useState(false);
+  const [quizSaving, setQuizSaving] = useState(false);
+
+  // Roadmap
+  const [roadmapTopic, setRoadmapTopic] = useState("");
+  const [duration, setDuration] = useState(4);
+  const [skillLevel, setSkillLevel] = useState("Beginner");
+  const [roadmap, setRoadmap] = useState(null);
+  const [roadmapLoading, setRoadmapLoading] = useState(false);
+  const [roadmapError, setRoadmapError] = useState("");
+  const [currentRoadmapStep, setCurrentRoadmapStep] = useState(0);
+  const [roadmapHistory, setRoadmapHistory] = useState([]);
+  const [roadmapHistoryLoading, setRoadmapHistoryLoading] = useState(false);
+  const [roadmapCompletedItems, setRoadmapCompletedItems] = useState([]);
+
+  // Learning progress
+  const [progressData, setProgressData] = useState(null);
+  const [progressLoading, setProgressLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+
+  const authHeaders = () => ({
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`,
+  });
+
+  // ======================================
+  // UPDATE PASSWORD HANDLER
+  // ======================================
+
+  
+const handleChangePassword = async (e) => {
+  e.preventDefault();
+
+  setChangePasswordError("");
+  setChangePasswordMessage("");
+
+  if (!currentPassword || !newPassword || !confirmNewPassword) {
+    setChangePasswordError("Please fill in all password fields.");
+    return;
+  }
+
+  if (newPassword.length < 8) {
+    setChangePasswordError(
+      "Your new password must contain at least 8 characters."
+    );
+    return;
+  }
+
+  if (newPassword !== confirmNewPassword) {
+    setChangePasswordError("Your new passwords do not match.");
+    return;
+  }
+
+  if (currentPassword === newPassword) {
+    setChangePasswordError(
+      "Your new password must be different from your current password."
+    );
+    return;
+  }
+
+  setChangePasswordLoading(true);
+
+  try {
+    const response = await fetch(`${API_URL}/auth/change-password`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({
+        current_password: currentPassword,
+        new_password: newPassword,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "Unable to update password.");
+    }
+
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmNewPassword("");
+
+    setChangePasswordMessage(
+      data.message || "Your password has been updated successfully."
+    );
+  } catch (error) {
+    setChangePasswordError(
+      error.message || "Unable to update password."
+    );
+  } finally {
+    setChangePasswordLoading(false);
+  }
+};
+
+
+  // ======================================
+  // LOAD HISTORY AND PROGRESS
+  // ======================================
+
+  const loadQuizHistory = async () => {
+    if (!token) return;
+
+    setQuizHistoryLoading(true);
+
+    try {
+      const response = await fetch(`${API_URL}/quiz/history`, {
+        headers: authHeaders(),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to load quiz history.");
+      }
+
+      setQuizHistory(Array.isArray(data) ? data : data.history || []);
+    } catch (error) {
+      setHistoryError(error.message);
+    } finally {
+      setQuizHistoryLoading(false);
+    }
+  };
+
+  const loadRoadmapHistory = async () => {
+    if (!token) return;
+
+    setRoadmapHistoryLoading(true);
+
+    try {
+      const response = await fetch(`${API_URL}/roadmaps/history`, {
+        headers: authHeaders(),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to load roadmap history.");
+      }
+
+      setRoadmapHistory(Array.isArray(data) ? data : data.history || []);
+    } catch (error) {
+      setHistoryError(error.message);
+    } finally {
+      setRoadmapHistoryLoading(false);
+    }
+  };
+
+  const loadProgress = async () => {
+    if (!token) return;
+
+    setProgressLoading(true);
+
+    try {
+      const response = await fetch(`${API_URL}/progress`, {
+        headers: authHeaders(),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to load learning progress.");
+      }
+
+      setProgressData(data);
+    } catch (error) {
+      setHistoryError(error.message);
+    } finally {
+      setProgressLoading(false);
+    }
+  };
+
+  const refreshLearningData = async () => {
+    setHistoryError("");
+
+    await Promise.all([
+      loadQuizHistory(),
+      loadRoadmapHistory(),
+      loadProgress(),
+    ]);
+  };
+
+  useEffect(() => {
+    if (token) {
+      refreshLearningData();
+    } else {
+      setQuizHistory([]);
+      setRoadmapHistory([]);
+      setProgressData(null);
+    }
+  }, [token]);
+
+  // ======================================
+  // DELETE QUIZ HISTORY
+  // ======================================
+
+  const deleteQuiz = async (id) => {
+    if (!window.confirm("Permanently delete this quiz record?")) return;
+
+    try {
+      const response = await fetch(`${API_URL}/quiz/history/${id}`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to delete quiz.");
+      }
+
+      await refreshLearningData();
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  const clearQuizHistory = async () => {
+    if (!quizHistory.length) return;
+
+    if (!window.confirm("Permanently delete ALL your quiz history?")) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_URL}/quiz/history`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to clear quiz history.");
+      }
+
+      await refreshLearningData();
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  // ======================================
+  // DELETE AND RESUME ROADMAPS
+  // ======================================
+
+  const deleteRoadmap = async (id) => {
+    if (
+      !window.confirm(
+        "Permanently delete this roadmap and its progress?"
+      )
+    ) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_URL}/roadmaps/history/${id}`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to delete roadmap.");
+      }
+
+      if (String(roadmap?.roadmap_id || roadmap?.id) === String(id)) {
+        setRoadmap(null);
+        setRoadmapCompletedItems([]);
+        setCurrentRoadmapStep(0);
+      }
+
+      await refreshLearningData();
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  const clearRoadmapHistory = async () => {
+    if (!roadmapHistory.length) return;
+
+    if (
+      !window.confirm(
+        "Permanently delete ALL your saved roadmaps and their progress?"
+      )
+    ) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_URL}/roadmaps/history`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to clear roadmap history.");
+      }
+
+      setRoadmap(null);
+      setRoadmapCompletedItems([]);
+      setCurrentRoadmapStep(0);
+
+      await refreshLearningData();
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+
+  const resumeRoadmap = (record) => {
+    let savedRoadmap = record.roadmap ?? record.roadmap_json;
+
+    if (typeof savedRoadmap === "string") {
+      try {
+        savedRoadmap = JSON.parse(savedRoadmap);
+      } catch {
+        savedRoadmap = null;
+      }
+    }
+
+    if (!savedRoadmap || typeof savedRoadmap !== "object") {
+      alert("Unable to open this saved roadmap.");
+      return;
+    }
+
+    const normalizedRoadmap = {
+      ...savedRoadmap,
+      roadmap_id: record.id || record.roadmap_id,
+    };
+
+    setRoadmap(normalizedRoadmap);
+    setRoadmapTopic(record.topic || savedRoadmap.topic || "");
+
+    let completedItems =
+      record.completed_items ?? record.completed_items_json ?? [];
+
+    if (typeof completedItems === "string") {
+      try {
+        completedItems = JSON.parse(completedItems);
+      } catch {
+        completedItems = [];
+      }
+    }
+
+    const normalizedCompletedItems = Array.isArray(completedItems)
+      ? completedItems
+      : [];
+
+    setRoadmapCompletedItems(normalizedCompletedItems);
+
+    const savedSteps = getRoadmapSteps(normalizedRoadmap);
+
+    const firstIncompleteStep = savedSteps.findIndex(
+      (step) => !normalizedCompletedItems.includes(step.key)
+    );
+
+    setCurrentRoadmapStep(
+      firstIncompleteStep === -1 ? savedSteps.length : firstIncompleteStep
+    );
+
+    navigateToPage("interactive-learning");
+  };
+
+  const handleRoadmapCompletionChange = (itemKey, completed) => {
+    setRoadmapCompletedItems((previous) => {
+      if (completed) {
+        return previous.includes(itemKey)
+          ? previous
+          : [...previous, itemKey];
+      }
+
+      return previous.filter((key) => key !== itemKey);
+    });
+
+    const steps = getRoadmapSteps(roadmap);
+    const stepIndex = steps.findIndex((step) => step.key === itemKey);
+
+    if (stepIndex !== -1) {
+      if (completed) {
+        setCurrentRoadmapStep((previous) =>
+          Math.max(previous, stepIndex + 1)
+        );
+      } else {
+        setCurrentRoadmapStep(stepIndex);
+      }
+    }
+
+    loadRoadmapHistory();
+    loadProgress();
+  };
+
+  // ======================================
+  // IMAGE UPLOAD
+  // ======================================
+
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0];
+
+    if (!file) return;
+
+    setImageError("");
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(file.type)) {
+      setImageError("Please select a JPG, PNG, or WEBP image.");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 8 * 1024 * 1024) {
+      setImageError("Image must be smaller than 8 MB.");
+      e.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const dataUrl = reader.result;
+
+      if (typeof dataUrl !== "string") {
+        setImageError("Unable to read this image. Please try again.");
+        return;
+      }
+
+      setSelectedImage({
+        name: file.name || "Camera photo",
+        dataUrl,
+        base64: dataUrl.split(",")[1],
+        mimeType: file.type,
+      });
+    };
+
+    reader.onerror = () => {
+      setImageError("Unable to read this image. Please try another one.");
+    };
+
+    reader.readAsDataURL(file);
+  };
+
+  // ======================================
+  // MICROPHONE / VOICE INPUT
+  // ======================================
+
+  const startVoiceInput = () => {
+    setSpeechError("");
+
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      setSpeechError(
+        "Voice recognition is not supported. Please use Chrome or Edge."
+      );
+      return;
+    }
+
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // Recognition may already be stopped.
+      }
+    }
+
+    const recognition = new SpeechRecognition();
+
+    recognition.lang = "en-IN";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+      setIsListening(true);
+    };
+
+    recognition.onresult = (event) => {
+      const transcript = Array.from(event.results)
+        .map((result) => result[0].transcript)
+        .join(" ");
+
+      setQuestion((previous) =>
+        previous.trim()
+          ? `${previous.trim()} ${transcript}`
+          : transcript
+      );
+    };
+
+    recognition.onerror = (event) => {
+      if (event.error === "not-allowed") {
+        setSpeechError("Please allow microphone permission.");
+      } else if (event.error !== "aborted") {
+        setSpeechError("Voice recognition failed. Please try again.");
+      }
+
+      setIsListening(false);
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+
+      if (recognitionRef.current === recognition) {
+        recognitionRef.current = null;
+      }
+    };
+
+    recognitionRef.current = recognition;
+
+    try {
+      recognition.start();
+    } catch {
+      setIsListening(false);
+      setSpeechError("Unable to start microphone. Please try again.");
+      recognitionRef.current = null;
+    }
+  };
+
+  const stopVoiceInput = () => {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // Recognition may already be stopped.
+      }
+    }
+
+    setIsListening(false);
+  };
+
+  // Stop microphone safely when the component is removed.
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {
+          // Ignore cleanup errors.
+        }
+
+        recognitionRef.current = null;
+      }
+    };
+  }, []);
+
+  // ======================================
+  // RESTORE SESSION AND CHECK BACKEND
+  // ======================================
+
+  useEffect(() => {
+    const check = async () => {
+      try {
+        const result = await checkBackend();
+        setStatus(result ? "Connected" : "Disconnected");
+      } catch {
+        setStatus("Disconnected");
+      }
+    };
+
+    check();
+
+    const restoreSession = async () => {
+      const savedToken =
+        localStorage.getItem("learnmate_token") ||
+        sessionStorage.getItem("learnmate_token");
+
+      if (!savedToken) {
+        setAuthChecking(false);
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/auth/me`, {
+          headers: {
+            Authorization: `Bearer ${savedToken}`,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error("Session expired.");
+        }
+
+        const data = await response.json();
+
+        // Migrate any older sessionStorage token to localStorage.
+        localStorage.setItem("learnmate_token", savedToken);
+        sessionStorage.removeItem("learnmate_token");
+
+        setUser(data.user);
+        setToken(savedToken);
+      } catch {
+        localStorage.removeItem("learnmate_token");
+        sessionStorage.removeItem("learnmate_token");
+        setToken("");
+        setUser(null);
+      } finally {
+        setAuthChecking(false);
+      }
+    };
+
+    restoreSession();
+  }, []);
+
+  // ======================================
+  // CHAT HISTORY
+  // ======================================
+
+  useEffect(() => {
+    if (!token) {
+      setChats([]);
+      return;
+    }
+
+    const loadChats = async () => {
+      try {
+        const response = await fetch(`${API_URL}/chats`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error("Unable to load chat history.");
+        }
+
+        const data = await response.json();
+        setChats(Array.isArray(data) ? data : []);
+      } catch (error) {
+        setChatError(error.message);
+      }
+    };
+
+    loadChats();
+  }, [token]);
+
+  // ======================================
+  // AUTHENTICATION
+  // ======================================
+
+  const handleAuthentication = async (e) => {
+    e.preventDefault();
+    setAuthError("");
+
+    if (authMode === "register" && !authName.trim()) {
+      setAuthError("Please enter your name.");
+      return;
+    }
+
+    if (authPassword.length < 8) {
+      setAuthError("Password must contain at least 8 characters.");
+      return;
+    }
+
+    setAuthLoading(true);
+
+    try {
+      const endpoint =
+        authMode === "register" ? "/auth/register" : "/auth/login";
+
+      const body =
+        authMode === "register"
+          ? {
+              name: authName.trim(),
+              email: authEmail.trim(),
+              password: authPassword,
+            }
+          : {
+              email: authEmail.trim(),
+              password: authPassword,
+            };
+
+      const response = await fetch(`${API_URL}${endpoint}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Authentication failed.");
+      }
+
+      if (!data.access_token) {
+        throw new Error("The server did not return an access token.");
+      }
+
+      // Save the login session persistently.
+      // Never save the actual password in localStorage.
+      localStorage.setItem("learnmate_token", data.access_token);
+      sessionStorage.removeItem("learnmate_token");
+
+      setToken(data.access_token);
+      setUser(data.user || null);
+      setAuthPassword("");
+      setAuthError("");
+      setResetMessage("");
+    } catch (error) {
+      setAuthError(error.message);
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  // ======================================
+  // FORGOT PASSWORD
+  // ======================================
+
+  const handleForgotPassword = async (e) => {
+    if (e) e.preventDefault();
+
+    setAuthError("");
+    setResetMessage("");
+
+    if (!authEmail.trim()) {
+      setAuthError("Please enter your registered email.");
+      return;
+    }
+
+    setResetLoading(true);
+
+    try {
+      const response = await fetch(`${API_URL}/auth/forgot-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: authEmail.trim() }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.detail || "Unable to send verification code."
+        );
+      }
+
+      setAuthMode("forgot-otp");
+      setResetMessage(
+        "If your account exists, a verification code has been sent to your email."
+      );
+      setResetOTP("");
+      setResetPassword("");
+      setConfirmResetPassword("");
+    } catch (error) {
+      setAuthError(error.message);
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
+  const handleVerifyOTP = (e) => {
+    e.preventDefault();
+    setAuthError("");
+    setResetMessage("");
+
+    if (!/^\d{6}$/.test(resetOTP)) {
+      setAuthError("Please enter a valid 6-digit code.");
+      return;
+    }
+
+    setAuthMode("forgot-reset");
+    setResetMessage("Code entered. Now create your new password.");
+  };
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    setAuthError("");
+    setResetMessage("");
+
+    if (!/^\d{6}$/.test(resetOTP)) {
+      setAuthError("Please enter a valid 6-digit verification code.");
+      setAuthMode("forgot-otp");
+      return;
+    }
+
+    if (resetPassword.length < 8) {
+      setAuthError("Password must contain at least 8 characters.");
+      return;
+    }
+
+    if (resetPassword !== confirmResetPassword) {
+      setAuthError("Passwords do not match.");
+      return;
+    }
+
+    setResetLoading(true);
+
+    try {
+      const response = await fetch(`${API_URL}/auth/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: authEmail.trim(),
+          code: resetOTP,
+          new_password: resetPassword,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to reset password.");
+      }
+
+      setAuthMode("login");
+      setAuthPassword("");
+      setResetPassword("");
+      setConfirmResetPassword("");
+      setResetOTP("");
+      setResetMessage(
+        "Password changed successfully! Please sign in with your new password."
+      );
+      setAuthError("");
+    } catch (error) {
+      setAuthError(error.message);
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
+  // ======================================
+  // LOGOUT
+  // ======================================
+
+const handleLogout = () => {
+  stopVoiceInput();
+
+  // Remove saved login token
+  localStorage.removeItem("learnmate_token");
+  sessionStorage.removeItem("learnmate_token");
+
+  // Clear user information
+  setToken("");
+  setUser(null);
+
+  // Clear chat data
+  setChats([]);
+  setCurrentChatId(null);
+  setChatMessages([]);
+
+  // Clear question and answer
+  setQuestion("");
+  setAnswer("");
+  setSelectedImage(null);
+
+  // Clear roadmap data
+  setRoadmap(null);
+  setRoadmapCompletedItems([]);
+  setCurrentRoadmapStep(0);
+
+  // Clear quiz data
+  setQuiz([]);
+  setQuizFinished(false);
+  setQuizAnswers([]);
+
+  // Clear password fields
+  setCurrentPassword("");
+  setNewPassword("");
+  setConfirmNewPassword("");
+  setChangePasswordMessage("");
+  setChangePasswordError("");
+
+  // Return to login screen
+  setAuthMode("login");
+  setAuthPassword("");
+  setAuthError("");
+
+  setActivePage("home");
+};
+
+  // ======================================
+  // PART 2: CHAT FUNCTIONS
+  // ======================================
+
+  const handleNewChat = () => {
+    stopVoiceInput();
+
+    setCurrentChatId(null);
+    setChatMessages([]);
+    setQuestion("");
+    setAnswer("");
+    setSelectedImage(null);
+    setImageError("");
+    setChatError("");
+    setSpeechError("");
+
+    if (galleryInputRef.current) {
+      galleryInputRef.current.value = "";
+    }
+
+    if (cameraInputRef.current) {
+      cameraInputRef.current.value = "";
+    }
+
+    navigateToPage("doubt");
+  };
+
+  const handleOpenChat = async (chatId) => {
+    setChatError("");
+
+    try {
+      const response = await fetch(`${API_URL}/chats/${chatId}`, {
+        headers: authHeaders(),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to open conversation.");
+      }
+
+      setCurrentChatId(chatId);
+      setChatMessages(data.messages || []);
+      setQuestion("");
+      setAnswer("");
+      setSelectedImage(null);
+      setImageError("");
+
+      navigateToPage("doubt");
+    } catch (error) {
+      setChatError(error.message);
+    }
+  };
+
+  const handleDeleteChat = async (chatId) => {
+    if (!window.confirm("Are you sure you want to delete this conversation?")) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_URL}/chats/${chatId}`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to delete conversation.");
+      }
+
+      setChats((previous) =>
+        previous.filter((chat) => chat.id !== chatId)
+      );
+
+      if (currentChatId === chatId) {
+        setCurrentChatId(null);
+        setChatMessages([]);
+        setQuestion("");
+        setAnswer("");
+        setSelectedImage(null);
+        setImageError("");
+
+        if (galleryInputRef.current) {
+          galleryInputRef.current.value = "";
+        }
+
+        if (cameraInputRef.current) {
+          cameraInputRef.current.value = "";
+        }
+      }
+
+      setChatError("");
+    } catch (error) {
+      setChatError(error.message);
+    }
+  };
+
+  const handleClearAllChats = async () => {
+    if (!chats.length) return;
+
+    if (
+      !window.confirm(
+        "Are you sure you want to permanently delete ALL your chat history? This cannot be undone."
+      )
+    ) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_URL}/chats`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to clear chat history.");
+      }
+
+      setChats([]);
+      setCurrentChatId(null);
+      setChatMessages([]);
+      setQuestion("");
+      setAnswer("");
+      setSelectedImage(null);
+      setImageError("");
+      setChatError("");
+
+      if (galleryInputRef.current) {
+        galleryInputRef.current.value = "";
+      }
+
+      if (cameraInputRef.current) {
+        cameraInputRef.current.value = "";
+      }
+    } catch (error) {
+      setChatError(error.message);
+    }
+  };
+
+  // ======================================
+  // ASK AI / IMAGE DOUBT SOLVER
+  // ======================================
+
+  const handleAsk = async (e) => {
+    e.preventDefault();
+
+    if ((!question.trim() && !selectedImage) || loading) return;
+
+    const studentQuestion =
+      question.trim() || "Please explain the attached image.";
+
+    const imageToSend = selectedImage;
+
+    setQuestion("");
+    setAnswer("");
+    setChatError("");
+    setImageError("");
+    setLoading(true);
+
+    try {
+      let chatId = currentChatId;
+
+      if (!chatId) {
+        const createResponse = await fetch(`${API_URL}/chats`, {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({
+            title: studentQuestion.slice(0, 55),
+          }),
+        });
+
+        const createData = await createResponse.json();
+
+        if (!createResponse.ok) {
+          throw new Error(
+            createData.detail || "Unable to create conversation."
+          );
+        }
+
+        chatId = createData.chat_id;
+
+        if (!chatId) {
+          throw new Error("The server did not return a chat ID.");
+        }
+
+        setCurrentChatId(chatId);
+      }
+
+      const response = await fetch(
+        `${API_URL}/chats/${chatId}/messages`,
+        {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({
+            message: studentQuestion,
+            image_base64: imageToSend?.base64 || null,
+            image_mime_type: imageToSend?.mimeType || null,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to get an answer.");
+      }
+
+      const aiAnswer = data.answer || "No answer received.";
+
+      setAnswer(aiAnswer);
+
+      setChatMessages((previous) => [
+        ...previous,
+        {
+          role: "user",
+          content:
+            studentQuestion +
+            (imageToSend ? "\n\n📷 [Image attached]" : ""),
+        },
+        { role: "assistant", content: aiAnswer },
+      ]);
+
+      setSelectedImage(null);
+
+      if (galleryInputRef.current) {
+        galleryInputRef.current.value = "";
+      }
+
+      if (cameraInputRef.current) {
+        cameraInputRef.current.value = "";
+      }
+
+      const historyResponse = await fetch(`${API_URL}/chats`, {
+        headers: authHeaders(),
+      });
+
+      if (historyResponse.ok) {
+        const historyData = await historyResponse.json();
+        setChats(Array.isArray(historyData) ? historyData : []);
+      }
+    } catch (error) {
+      setChatError(error.message);
+      setQuestion(studentQuestion);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ======================================
+  // QUIZ GENERATOR
+  // ======================================
+
+  const handleGenerateQuiz = async (e) => {
+    e.preventDefault();
+
+    if (!topic.trim()) {
+      setQuizError("Please enter a topic.");
+      return;
+    }
+
+    if (!token) {
+      setQuizError("Please sign in to generate a quiz.");
+      return;
+    }
+
+    setQuizLoading(true);
+    setQuizError("");
+    setQuiz([]);
+    setQuizFinished(false);
+    setCurrentIndex(0);
+    setSelectedAnswer("");
+    setScore(0);
+    setQuizId(null);
+    setQuizAnswers([]);
+
+    try {
+      const response = await fetch(`${API_URL}/quiz`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({
+          topic: topic.trim(),
+          num_questions: Number(numQuestions),
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to generate quiz.");
+      }
+
+      const questions = Array.isArray(data)
+        ? data
+        : data.questions || data.quiz || [];
+
+      if (!Array.isArray(questions) || !questions.length) {
+        throw new Error("No quiz questions received.");
+      }
+
+      setQuiz(questions);
+      setQuizId(data.quiz_id || data.id || null);
+    } catch (error) {
+      setQuizError(error.message);
+    } finally {
+      setQuizLoading(false);
+    }
+  };
+
+  const getCorrectAnswer = (questionItem) => {
+    if (!questionItem) return null;
+
+    return (
+      questionItem.correct_answer ??
+      questionItem.answer ??
+      questionItem.correctAnswer ??
+      questionItem.correct_option ??
+      questionItem.correct ??
+      null
+    );
+  };
+
+  const currentQuestion = quiz[currentIndex] || null;
+
+  const getOptionText = (option) => {
+    if (typeof option === "string") return option;
+
+    return (
+      option?.text ??
+      option?.option ??
+      option?.label ??
+      option?.value ??
+      ""
+    );
+  };
+
+  const isAnswerCorrect = (
+    selected,
+    correct,
+    option,
+    options = []
+  ) => {
+    if (correct === undefined || correct === null) return false;
+
+    const selectedText = String(selected).trim().toLowerCase();
+    const correctText = String(correct).trim().toLowerCase();
+    const optionText = String(getOptionText(option))
+      .trim()
+      .toLowerCase();
+
+    if (
+      selectedText === correctText ||
+      optionText === correctText
+    ) {
+      return true;
+    }
+
+    const letterMatch = correctText.match(/^([a-d])[\).]?$/i);
+
+    if (letterMatch) {
+      const correctIndex =
+        letterMatch[1].toUpperCase().charCodeAt(0) - 65;
+
+      const correctOption = options[correctIndex];
+
+      if (
+        correctOption !== undefined &&
+        String(getOptionText(correctOption)).trim().toLowerCase() ===
+          selectedText
+      ) {
+        return true;
+      }
+
+      if (
+        option?.value &&
+        String(option.value).trim().toLowerCase() === correctText
+      ) {
+        return true;
+      }
+    }
+
+    if (/^\d+$/.test(correctText)) {
+      const correctIndex = Number(correctText);
+
+      if (
+        options[correctIndex] !== undefined &&
+        String(getOptionText(options[correctIndex]))
+          .trim()
+          .toLowerCase() === selectedText
+      ) {
+        return true;
+      }
+
+      if (
+        options[correctIndex - 1] !== undefined &&
+        String(getOptionText(options[correctIndex - 1]))
+          .trim()
+          .toLowerCase() === selectedText
+      ) {
+        return true;
+      }
+    }
+
+    if (
+      option &&
+      typeof option === "object" &&
+      option.value !== undefined &&
+      String(option.value).trim().toLowerCase() === correctText
+    ) {
+      return true;
+    }
+
+    return false;
+  };
+
+  const handleAnswer = (option) => {
+    if (selectedAnswer || !currentQuestion) return;
+
+    setSelectedAnswer(option);
+
+    const correct = getCorrectAnswer(currentQuestion);
+    const options = Array.isArray(currentQuestion.options)
+      ? currentQuestion.options
+      : [];
+
+    const selectedOption = options.find(
+      (item) =>
+        String(getOptionText(item)).trim().toLowerCase() ===
+        String(option).trim().toLowerCase()
+    );
+
+    const correctResult = isAnswerCorrect(
+      option,
+      correct,
+      selectedOption,
+      options
+    );
+
+    if (correctResult) {
+      setScore((previous) => previous + 1);
+    }
+
+    setQuizAnswers((previous) => [
+      ...previous,
+      {
+        question: currentQuestion.question,
+        selected_answer: option,
+        correct_answer: String(correct ?? ""),
+        is_correct: correctResult,
+        explanation:
+          currentQuestion.explanation ||
+          currentQuestion.explain ||
+          "Review this concept and try again.",
+      },
+    ]);
+  };
+
+  const handleNextQuestion = async () => {
+    if (!selectedAnswer) return;
+
+    if (currentIndex < quiz.length - 1) {
+      setCurrentIndex((previous) => previous + 1);
+      setSelectedAnswer("");
+      return;
+    }
+
+    setQuizFinished(true);
+
+    if (!quizId || quizSaving) return;
+
+    setQuizSaving(true);
+    setQuizError("");
+
+    try {
+      const response = await fetch(
+        `${API_URL}/quiz/history/${quizId}/complete`,
+        {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({
+            answers: quizAnswers,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to save quiz results.");
+      }
+
+      await refreshLearningData();
+    } catch (error) {
+      setQuizError(
+        `Quiz finished, but saving the result failed: ${error.message}`
+      );
+    } finally {
+      setQuizSaving(false);
+    }
+  };
+
+  // ======================================
+  // ROADMAP GENERATOR
+  // ======================================
+
+  const handleGenerateRoadmap = async (e) => {
+    e.preventDefault();
+
+    if (!roadmapTopic.trim()) {
+      setRoadmapError("Please enter a learning topic.");
+      return;
+    }
+
+    if (!token) {
+      setRoadmapError("Please sign in to generate a roadmap.");
+      return;
+    }
+
+    setRoadmapLoading(true);
+    setRoadmapError("");
+    setRoadmap(null);
+    setRoadmapCompletedItems([]);
+    setCurrentRoadmapStep(0);
+
+    try {
+      const response = await fetch(`${API_URL}/roadmap`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({
+          topic: roadmapTopic.trim(),
+          duration: Number(duration),
+          skill_level: skillLevel,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to generate roadmap.");
+      }
+
+      setRoadmap({
+        ...data,
+        roadmap_id: data.roadmap_id || data.id,
+      });
+
+      setRoadmapCompletedItems([]);
+      setCurrentRoadmapStep(0);
+
+      await refreshLearningData();
+    } catch (error) {
+      setRoadmapError(error.message);
+    } finally {
+      setRoadmapLoading(false);
+    }
+  };
+
+  // ======================================
+  // QUIZ ANSWER DISPLAY
+  // ======================================
+
+  const correctAnswer = currentQuestion
+    ? getCorrectAnswer(currentQuestion)
+    : null;
+
+  const selectedOption = currentQuestion
+    ? (Array.isArray(currentQuestion.options)
+        ? currentQuestion.options
+        : []
+      ).find(
+        (option) =>
+          String(getOptionText(option)).trim().toLowerCase() ===
+          String(selectedAnswer).trim().toLowerCase()
+      )
+    : null;
+
+  const answerIsCorrect =
+    Boolean(selectedAnswer) &&
+    Boolean(currentQuestion) &&
+    isAnswerCorrect(
+      selectedAnswer,
+      correctAnswer,
+      selectedOption,
+      Array.isArray(currentQuestion?.options)
+        ? currentQuestion.options
+        : []
+    );
+
+  // ======================================
+  // ROADMAP PROGRESS CALCULATIONS
+  // ======================================
+
+  const roadmapSteps = getRoadmapSteps(roadmap);
+
+  const completedRoadmapStepCount = roadmapSteps.filter((step) =>
+    roadmapCompletedItems.includes(step.key)
+  ).length;
+
+  const activeRoadmapStep = roadmapSteps[currentRoadmapStep];
+
+  const roadmapProgress =
+    roadmapSteps.length > 0
+      ? Math.round(
+          (completedRoadmapStepCount / roadmapSteps.length) * 100
+        )
+      : 0;
+
+  
+
+  // ======================================
+  // AUTHENTICATION LOADING SCREEN
+  // ======================================
+
+  if (authChecking) {
+    return (
+      <div className="auth-screen">
+        <div className="auth-box">
+          <h1>AI LearnMate</h1>
+          <p>Checking your account...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // ======================================
+  // LOGIN / REGISTER / PASSWORD RECOVERY
+  // ======================================
+
+  if (!user) {
+    return (
+      <div className="auth-screen">
+        <div className="auth-box">
+          <h1>AI LearnMate</h1>
+
+          <p className="auth-subtitle">
+            Your Personal AI Learning Assistant
+          </p>
+
+          {authMode === "login" && (
+            <>
+              <h2>Welcome Back!</h2>
+
+              <p className="auth-description">
+                Sign in to continue your learning journey.
+              </p>
+
+              <form onSubmit={handleAuthentication}>
+                <input
+                  type="email"
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                  placeholder="Email address"
+                  autoComplete="username"
+                  required
+                />
+
+                <div className="password-field">
+                  <input
+                    type={showAuthPassword ? "text" : "password"}
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    placeholder="Password"
+                    autoComplete="current-password"
+                    required
+                  />
+
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    onClick={() =>
+                      setShowAuthPassword((previous) => !previous)
+                    }
+                    aria-label={
+                      showAuthPassword ? "Hide password" : "Show password"
+                    }
+                  >
+                    {showAuthPassword ? "🙈" : "👁️"}
+                  </button>
+                </div>
+
+                <div className="forgot-password-link">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode("forgot-email");
+                      setAuthError("");
+                      setResetMessage("");
+                    }}
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
+
+                {authError && (
+                  <p className="auth-error">{authError}</p>
+                )}
+
+                {resetMessage && (
+                  <p className="reset-success">{resetMessage}</p>
+                )}
+
+                <button type="submit" disabled={authLoading}>
+                  {authLoading ? "Please wait..." : "Sign In"}
+                </button>
+              </form>
+
+              <div className="auth-switch">
+                Don't have an account?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("register");
+                    setAuthError("");
+                    setResetMessage("");
+                  }}
+                >
+                  Sign Up
+                </button>
+              </div>
+            </>
+          )}
+
+          {authMode === "register" && (
+            <>
+              <h2>Create Your Account</h2>
+
+              <p className="auth-description">
+                Create an account to save your learning conversations.
+              </p>
+
+              <form onSubmit={handleAuthentication}>
+                <input
+                  type="text"
+                  value={authName}
+                  onChange={(e) => setAuthName(e.target.value)}
+                  placeholder="Your name"
+                  autoComplete="name"
+                  required
+                />
+
+                <input
+                  type="email"
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                  placeholder="Email address"
+                  autoComplete="email"
+                  required
+                />
+
+                <input
+                  type="password"
+                  value={authPassword}
+                  onChange={(e) => setAuthPassword(e.target.value)}
+                  placeholder="Password (minimum 8 characters)"
+                  autoComplete="new-password"
+                  minLength="8"
+                  required
+                />
+
+                {authError && (
+                  <p className="auth-error">{authError}</p>
+                )}
+
+                <button type="submit" disabled={authLoading}>
+                  {authLoading ? "Please wait..." : "Create Account"}
+                </button>
+              </form>
+
+              <div className="auth-switch">
+                Already have an account?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("login");
+                    setAuthError("");
+                  }}
+                >
+                  Sign In
+                </button>
+              </div>
+            </>
+          )}
+
+          {authMode === "forgot-email" && (
+            <>
+              <h2>Forgot Password?</h2>
+
+              <p className="auth-description">
+                Enter your registered email address. We'll send you a
+                6-digit verification code.
+              </p>
+
+              <form onSubmit={handleForgotPassword}>
+                <input
+                  type="email"
+                  value={authEmail}
+                  onChange={(e) => setAuthEmail(e.target.value)}
+                  placeholder="Registered email address"
+                  autoComplete="email"
+                  required
+                />
+
+                {authError && (
+                  <p className="auth-error">{authError}</p>
+                )}
+
+                {resetMessage && (
+                  <p className="reset-success">{resetMessage}</p>
+                )}
+
+                <button type="submit" disabled={resetLoading}>
+                  {resetLoading
+                    ? "Sending Code..."
+                    : "Send Verification Code"}
+                </button>
+              </form>
+
+              <div className="auth-switch">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("login");
+                    setAuthError("");
+                    setResetMessage("");
+                  }}
+                >
+                  ← Back to Login
+                </button>
+              </div>
+            </>
+          )}
+
+          {authMode === "forgot-otp" && (
+            <>
+              <h2>Verify Your Email</h2>
+
+              <p className="auth-description">
+                Enter the 6-digit verification code sent to your email.
+                The code expires in 10 minutes.
+              </p>
+
+              <form onSubmit={handleVerifyOTP}>
+                <input
+                  type="text"
+                  value={resetOTP}
+                  onChange={(e) =>
+                    setResetOTP(
+                      e.target.value.replace(/\D/g, "").slice(0, 6)
+                    )
+                  }
+                  placeholder="Enter 6-digit OTP"
+                  inputMode="numeric"
+                  maxLength="6"
+                  required
+                />
+
+                {authError && (
+                  <p className="auth-error">{authError}</p>
+                )}
+
+                {resetMessage && (
+                  <p className="reset-success">{resetMessage}</p>
+                )}
+
+                <button type="submit">Continue</button>
+              </form>
+
+              <div className="auth-switch">
+                <button
+                  type="button"
+                  disabled={resetLoading}
+                  onClick={() => handleForgotPassword()}
+                >
+                  Resend Verification Code
+                </button>
+              </div>
+
+              <div className="auth-switch">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("login");
+                    setAuthError("");
+                    setResetMessage("");
+                    setResetOTP("");
+                  }}
+                >
+                  ← Back to Login
+                </button>
+              </div>
+            </>
+          )}
+
+          {authMode === "forgot-reset" && (
+            <>
+              <h2>Create New Password</h2>
+
+              <p className="auth-description">
+                Enter your new password. Your verification code will be
+                checked when you submit this form.
+              </p>
+
+              <form onSubmit={handleResetPassword}>
+                <input
+                  type="password"
+                  value={resetPassword}
+                  onChange={(e) => setResetPassword(e.target.value)}
+                  placeholder="New password (minimum 8 characters)"
+                  autoComplete="new-password"
+                  minLength="8"
+                  required
+                />
+
+                <input
+                  type="password"
+                  value={confirmResetPassword}
+                  onChange={(e) =>
+                    setConfirmResetPassword(e.target.value)
+                  }
+                  placeholder="Confirm new password"
+                  autoComplete="new-password"
+                  minLength="8"
+                  required
+                />
+
+                {authError && (
+                  <p className="auth-error">{authError}</p>
+                )}
+
+                {resetMessage && (
+                  <p className="reset-success">{resetMessage}</p>
+                )}
+
+                <button type="submit" disabled={resetLoading}>
+                  {resetLoading
+                    ? "Updating Password..."
+                    : "Reset Password"}
+                </button>
+              </form>
+
+              <div className="auth-switch">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("forgot-otp");
+                    setAuthError("");
+                    setResetMessage("");
+                  }}
+                >
+                  ← Back to Verification Code
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ======================================
+  // MAIN DASHBOARD
+  // ======================================
+
+  return (
+    <div className="dashboard">
+      <header className="header">
+        <div className="header-brand">
+          <button
+            type="button"
+            className="history-toggle"
+            onClick={() => setSidebarOpen((previous) => !previous)}
+            aria-label="Toggle navigation sidebar"
+          >
+            ☰
+          </button>
+
+          <h1>AI LearnMate</h1>
+        </div>
+
+        <span>Your Personal AI Learning Assistant</span>
+      </header>
+
+      <div
+        className={`app-layout ${
+          sidebarOpen ? "sidebar-expanded" : "sidebar-collapsed"
+        }`}
+      >
+        <aside className="app-sidebar">
+          <button
+            type="button"
+            className="sidebar-item new-chat-button"
+            onClick={handleNewChat}
+          >
+            ➕ <span>New Chat</span>
+          </button>
+
+          <div className="sidebar-divider"></div>
+
+          <button
+            type="button"
+            onClick={() => navigateToPage("home")}
+            className={
+              activePage === "home"
+                ? "sidebar-item active"
+                : "sidebar-item"
+            }
+          >
+            🏠 <span>Home</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateToPage("dashboard")}
+            className={
+              activePage === "dashboard"
+                ? "sidebar-item active"
+                : "sidebar-item"
+            }
+          >
+            📊 <span>Dashboard</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateToPage("quiz")}
+            className={
+              activePage === "quiz"
+                ? "sidebar-item active"
+                : "sidebar-item"
+            }
+          >
+            📝 <span>Quiz Generator</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateToPage("quiz-history")}
+            className={
+              activePage === "quiz-history"
+                ? "sidebar-item active"
+                : "sidebar-item"
+            }
+          >
+            📚 <span>Quiz History</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateToPage("roadmap")}
+            className={
+              activePage === "roadmap"
+                ? "sidebar-item active"
+                : "sidebar-item"
+            }
+          >
+            🗺️ <span>Learning Roadmap</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateToPage("roadmap-history")}
+            className={
+              activePage === "roadmap-history"
+                ? "sidebar-item active"
+                : "sidebar-item"
+            }
+          >
+            🗂️ <span>Roadmap History</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateToPage("doubt")}
+            className={
+              activePage === "doubt"
+                ? "sidebar-item active"
+                : "sidebar-item"
+            }
+          >
+            🤖 <span>AI Doubt Solver</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateToPage("progress")}
+            className={
+              activePage === "progress"
+                ? "sidebar-item active"
+                : "sidebar-item"
+            }
+          >
+            📈 <span>Progress</span>
+          </button>
+
+          {/* SETTINGS */}
+          <button
+            type="button"
+            onClick={() => {
+              setChangePasswordMessage("");
+              setChangePasswordError("");
+              navigateToPage("settings");
+            }}
+            className={
+              activePage === "settings"
+                ? "sidebar-item active"
+                : "sidebar-item"
+            }
+          >
+            ⚙️ <span>Settings</span>
+          </button>
+
+          <div className="sidebar-divider"></div>
+
+          <h3 className="sidebar-history-heading">Recent Chats</h3>
+
+          <div className="sidebar-chat-history">
+            {chats.length === 0 ? (
+              <p className="sidebar-empty">No conversations yet.</p>
+            ) : (
+              chats.map((chat) => (
+                <div className="sidebar-chat-item" key={chat.id}>
+                  <button
+                    type="button"
+                    className={
+                      currentChatId === chat.id
+                        ? "sidebar-chat-link active"
+                        : "sidebar-chat-link"
+                    }
+                    onClick={() => handleOpenChat(chat.id)}
+                    title={chat.title}
+                  >
+                    💬 <span>{chat.title || "New Chat"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="sidebar-chat-delete"
+                    onClick={() => handleDeleteChat(chat.id)}
+                    title="Delete conversation"
+                  >
+                    🗑️
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="sidebar-clear-history"
+            onClick={handleClearAllChats}
+            disabled={!chats.length}
+          >
+            🗑️ <span>Clear All History</span>
+          </button>
+
+          <div className="sidebar-user">
+            <strong>{user?.name}</strong>
+            <span>{user?.email}</span>
+
+            <button type="button" onClick={handleLogout}>
+              Sign Out
+            </button>
+          </div>
+        </aside>
+
+        <main className="main app-main">
+          {/* SETTINGS PAGE */}
+          {activePage === "settings" && (
+            <section className="card">
+              <h2>⚙️ Account Settings</h2>
+              <p>Update your account password securely.</p>
+
+              <form onSubmit={handleChangePassword}>
+                <label>Current Password</label>
+                <input
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Enter current password"
+                  autoComplete="current-password"
+                  required
+                />
+
+                <label>New Password</label>
+                <input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Enter new password (minimum 8 characters)"
+                  autoComplete="new-password"
+                  minLength="8"
+                  required
+                />
+
+                <label>Confirm New Password</label>
+                <input
+                  type="password"
+                  value={confirmNewPassword}
+                  onChange={(e) =>
+                    setConfirmNewPassword(e.target.value)
+                  }
+                  placeholder="Confirm your new password"
+                  autoComplete="new-password"
+                  minLength="8"
+                  required
+                />
+
+                {changePasswordError && (
+                  <p className="error">{changePasswordError}</p>
+                )}
+
+                {changePasswordMessage && (
+                  <p className="reset-success">
+                    ✓ {changePasswordMessage}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={changePasswordLoading}
+                >
+                  {changePasswordLoading
+                    ? "Updating Password..."
+                    : "🔒 Update Password"}
+                </button>
+              </form>
+            </section>
+          )}
+
+          {/* HOME PAGE */}
+          {activePage === "home" && (
+            <>
+              <section className="hero">
+                <h2>Learn Smarter with AI</h2>
+
+                <p>
+                  Your personal AI learning companion. Ask doubts, practice
+                  quizzes, and create personalized learning roadmaps.
+                </p>
+
+                <div className="status">
+                  Backend Status: <strong>{status}</strong>
+                </div>
+              </section>
+
+              <section className="cards">
+                <div
+                  className="card"
+                  role="button"
+                  tabIndex={0}
+                  style={{ cursor: "pointer" }}
+                  onClick={() => navigateToPage("doubt")}
+                  onKeyDown={(e) => handleCardKeyDown(e, "doubt")}
+                >
+                  <h3>🤖 AI Doubt Solver</h3>
+                  <p>Get simple and detailed explanations for your doubts.</p>
+                </div>
+
+                <div
+                  className="card"
+                  role="button"
+                  tabIndex={0}
+                  style={{ cursor: "pointer" }}
+                  onClick={() => navigateToPage("quiz")}
+                  onKeyDown={(e) => handleCardKeyDown(e, "quiz")}
+                >
+                  <h3>🎯 Quiz Generator</h3>
+                  <p>Test your knowledge with exciting AI-generated quizzes.</p>
+                </div>
+
+                <div
+                  className="card"
+                  role="button"
+                  tabIndex={0}
+                  style={{ cursor: "pointer" }}
+                  onClick={() => navigateToPage("roadmap")}
+                  onKeyDown={(e) => handleCardKeyDown(e, "roadmap")}
+                >
+                  <h3>🗺️ Learning Roadmap</h3>
+                  <p>Create a personalized step-by-step learning plan.</p>
+                </div>
+
+                <div
+                  className="card"
+                  role="button"
+                  tabIndex={0}
+                  style={{ cursor: "pointer" }}
+                  onClick={() => navigateToPage("interactive-learning")}
+                  onKeyDown={(e) =>
+                    handleCardKeyDown(e, "interactive-learning")
+                  }
+                >
+                  <h3>🎮 Interactive Learning</h3>
+                  <p>
+                    Learn with fun facts, challenges, practical examples,
+                    and your own AI tutor.
+                  </p>
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* DASHBOARD AND PROGRESS */}
+          {(activePage === "dashboard" || activePage === "progress") && (
+            <section className="card" id="progress-section">
+              <h2>📊 My Learning Progress</h2>
+              <p>Track your quiz performance and roadmap completion.</p>
+
+              {progressLoading ? (
+                <p>Loading your learning progress...</p>
+              ) : progressData ? (
+                <>
+                  <div className="cards">
+                    <div className="card">
+                      <h3>🎯 Total Quizzes</h3>
+                      <h2>{progressData.total_quizzes || 0}</h2>
+                    </div>
+
+                    <div className="card">
+                      <h3>📝 Questions Answered</h3>
+                      <h2>{progressData.total_questions || 0}</h2>
+                    </div>
+
+                    <div className="card">
+                      <h3>⭐ Quiz Accuracy</h3>
+                      <h2>{progressData.accuracy || 0}%</h2>
+                    </div>
+
+                    <div className="card">
+                      <h3>🗺️ Roadmap Progress</h3>
+                      <h2>{progressData.roadmap_progress || 0}%</h2>
+                    </div>
+                  </div>
+
+                  <div style={{ marginTop: "24px" }}>
+                    <h3>💪 Strong Topics</h3>
+
+                    {(progressData.strong_topics || []).length > 0 ? (
+                      <ul>
+                        {progressData.strong_topics.map((item, index) => (
+                          <li key={index}>
+                            🌟{" "}
+                            {typeof item === "string"
+                              ? item
+                              : <>
+                                  {item.topic}
+                                  {item.accuracy != null &&
+                                    ` — ${item.accuracy}% accuracy`}
+                                </>}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p>
+                        Complete some quizzes to discover your strong topics.
+                      </p>
+                    )}
+                  </div>
+
+                  <div style={{ marginTop: "20px" }}>
+                    <h3>📚 Topics to Practise</h3>
+
+                    {(progressData.weak_topics || []).length > 0 ? (
+                      <ul>
+                        {progressData.weak_topics.map((item, index) => (
+                          <li key={index}>
+                            📌{" "}
+                            {typeof item === "string"
+                              ? item
+                              : <>
+                                  {item.topic}
+                                  {item.accuracy != null &&
+                                    ` — ${item.accuracy}% accuracy`}
+                                </>}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p>No weak topics identified yet. Keep practising!</p>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <p>Your learning progress will appear here.</p>
+              )}
+
+              {historyError && <p className="error">{historyError}</p>}
+
+              <button type="button" onClick={refreshLearningData}>
+                🔄 Refresh Progress
+              </button>
+            </section>
+          )}
+
+          {/* QUIZ HISTORY */}
+          {activePage === "quiz-history" && (
+            <section className="card" id="quiz-history-section">
+              <div className="chat-section-heading">
+                <div>
+                  <h2>📜 My Quiz History</h2>
+                  <p>Review your previous quizzes and answers.</p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={clearQuizHistory}
+                  disabled={!quizHistory.length}
+                >
+                  🗑️ Clear All
+                </button>
+              </div>
+
+              {quizHistoryLoading ? (
+                <p>Loading quiz history...</p>
+              ) : quizHistory.length === 0 ? (
+                <p>You haven't completed any quizzes yet.</p>
+              ) : (
+                quizHistory.map((record) => {
+                  let parsedAnswers = [];
+
+                  try {
+                    const answers =
+                      record.answers ?? record.answers_json ?? [];
+
+                    parsedAnswers =
+                      typeof answers === "string"
+                        ? JSON.parse(answers)
+                        : answers;
+                  } catch {
+                    parsedAnswers = [];
+                  }
+
+                  return (
+                    <div
+                      key={record.id}
+                      className="roadmap-week"
+                      style={{ marginTop: "18px" }}
+                    >
+                      <div className="chat-section-heading">
+                        <div>
+                          <h3>🎯 {record.topic || "Quiz"}</h3>
+
+                          <p>
+                            Score: {record.score ?? 0} /{" "}
+                            {record.total_questions ?? 0}
+                          </p>
+
+                          <p>
+                            {record.created_at
+                              ? new Date(record.created_at).toLocaleString()
+                              : ""}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => deleteQuiz(record.id)}
+                        >
+                          🗑️ Delete
+                        </button>
+                      </div>
+
+                      {Array.isArray(parsedAnswers) &&
+                        parsedAnswers.length > 0 && (
+                          <details style={{ marginTop: "12px" }}>
+                            <summary style={{ cursor: "pointer" }}>
+                              View your answers
+                            </summary>
+
+                            {parsedAnswers.map((answerItem, index) => (
+                              <div
+                                key={index}
+                                style={{ marginTop: "14px" }}
+                              >
+                                <p>
+                                  <strong>
+                                    {index + 1}. {answerItem.question}
+                                  </strong>
+                                </p>
+
+                                <p>
+                                  Your answer:{" "}
+                                  {answerItem.selected_answer || "Not answered"}
+                                </p>
+
+                                <p>
+                                  Correct answer:{" "}
+                                  {answerItem.correct_answer || "Not available"}
+                                </p>
+
+                                <p>
+                                  {answerItem.is_correct
+                                    ? "✅ Correct"
+                                    : "❌ Incorrect"}
+                                </p>
+
+                                {answerItem.explanation && (
+                                  <p>💡 {answerItem.explanation}</p>
+                                )}
+                              </div>
+                            ))}
+                          </details>
+                        )}
+                    </div>
+                  );
+                })
+              )}
+            </section>
+          )}
+
+          {/* ROADMAP HISTORY */}
+          {activePage === "roadmap-history" && (
+            <section className="card" id="roadmap-history-section">
+              <div className="chat-section-heading">
+                <div>
+                  <h2>🗂️ My Roadmap History</h2>
+                  <p>
+                    Continue your previous learning plans whenever you want.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={clearRoadmapHistory}
+                  disabled={!roadmapHistory.length}
+                >
+                  🗑️ Clear All
+                </button>
+              </div>
+
+              {roadmapHistoryLoading ? (
+                <p>Loading roadmap history...</p>
+              ) : roadmapHistory.length === 0 ? (
+                <p>Your saved roadmaps will appear here.</p>
+              ) : (
+                roadmapHistory.map((record) => (
+                  <div
+                    key={record.id}
+                    className="roadmap-week"
+                    style={{ marginTop: "18px" }}
+                  >
+                    <h3>🗺️ {record.title || record.topic}</h3>
+                    <p>Topic: {record.topic}</p>
+
+                    <p>
+                      Completed: {record.completed_count || 0} /{" "}
+                      {record.total_items || 0} learning items
+                    </p>
+
+                    <div
+                      style={{
+                        width: "100%",
+                        height: "12px",
+                        background: "#333",
+                        borderRadius: "20px",
+                        overflow: "hidden",
+                        margin: "12px 0",
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.max(0, Number(record.progress_percent || 0))
+                          )}%`,
+                          height: "100%",
+                          background: "#c4f45d",
+                          borderRadius: "20px",
+                        }}
+                      />
+                    </div>
+
+                    <p>{record.progress_percent || 0}% completed</p>
+
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: "10px",
+                        flexWrap: "wrap",
+                        marginTop: "14px",
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => resumeRoadmap(record)}
+                      >
+                        ▶ Resume Learning
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => deleteRoadmap(record.id)}
+                      >
+                        🗑️ Delete
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </section>
+          )}
+
+          {/* DOUBT SOLVER */}
+          {activePage === "doubt" && (
+            <section id="doubt-section" className="card doubt-section">
+              <div className="chat-section-heading">
+                <div>
+                  <h2>🤖 AI Doubt Solver</h2>
+                  <p>
+                    Ask any question and get an easy-to-understand explanation.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="new-chat-inline"
+                  onClick={handleNewChat}
+                >
+                  + New Chat
+                </button>
+              </div>
+
+              {chatMessages.length > 0 && (
+                <div className="saved-chat-messages">
+                  {chatMessages.map((message, index) => (
+                    <div className="saved-chat-message" key={index}>
+                      <strong>
+                        {message.role === "user" || message.role === "You"
+                          ? "You"
+                          : "AI LearnMate"}
+                      </strong>
+
+                      <div className="markdown-answer">
+                        <ReactMarkdown>
+                          {message.content || ""}
+                        </ReactMarkdown>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {answer && chatMessages.length === 0 && (
+                <div className="answer">
+                  <h3>AI Answer</h3>
+                  <div className="markdown-answer">
+                    <ReactMarkdown>{answer}</ReactMarkdown>
+                  </div>
+                </div>
+              )}
+
+              {chatError && <p className="error">{chatError}</p>}
+
+              <form onSubmit={handleAsk}>
+                <textarea
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  placeholder="💬 Enter your question here..."
+                  rows="4"
+                />
+
+                <input
+                  ref={galleryInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleImageChange}
+                  style={{ display: "none" }}
+                />
+
+                <input
+                  ref={cameraInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  capture="environment"
+                  onChange={handleImageChange}
+                  style={{ display: "none" }}
+                />
+
+                <div
+                  style={{
+                    display: "flex",
+                    gap: "12px",
+                    flexWrap: "wrap",
+                    margin: "12px 0",
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => cameraInputRef.current?.click()}
+                    disabled={loading}
+                  >
+                    📷 Take Photo
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => galleryInputRef.current?.click()}
+                    disabled={loading || isListening}
+                  >
+                    🖼️ Choose from Gallery
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={
+                      isListening ? stopVoiceInput : startVoiceInput
+                    }
+                    disabled={loading}
+                    title={isListening ? "Stop recording" : "Use microphone"}
+                    aria-label={
+                      isListening ? "Stop recording" : "Use microphone"
+                    }
+                    style={{
+                      width: "44px",
+                      height: "44px",
+                      borderRadius: "50%",
+                      border: "none",
+                      background: isListening ? "#dc3545" : "#6c63ff",
+                      color: "white",
+                      fontSize: "20px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {isListening ? "⏹️" : "🎤"}
+                  </button>
+                </div>
+
+                {isListening && (
+                  <p style={{ color: "#6c63ff", fontWeight: "bold" }}>
+                    Listening...
+                  </p>
+                )}
+
+                {speechError && <p className="error">{speechError}</p>}
+
+                {selectedImage && (
+                  <div
+                    style={{
+                      margin: "15px 0",
+                      padding: "12px",
+                      border: "1px solid #c4f45d",
+                      borderRadius: "12px",
+                      maxWidth: "300px",
+                    }}
+                  >
+                    <img
+                      src={selectedImage.dataUrl}
+                      alt="Selected doubt"
+                      style={{
+                        width: "100%",
+                        maxHeight: "220px",
+                        objectFit: "contain",
+                        borderRadius: "8px",
+                      }}
+                    />
+
+                    <p
+                      style={{
+                        margin: "8px 0",
+                        wordBreak: "break-word",
+                      }}
+                    >
+                      {selectedImage.name}
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedImage(null);
+
+                        if (galleryInputRef.current) {
+                          galleryInputRef.current.value = "";
+                        }
+
+                        if (cameraInputRef.current) {
+                          cameraInputRef.current.value = "";
+                        }
+                      }}
+                      disabled={loading}
+                    >
+                      ✕ Remove Photo
+                    </button>
+                  </div>
+                )}
+
+                {imageError && <p className="error">{imageError}</p>}
+
+                <button
+                  type="submit"
+                  disabled={loading || (!question.trim() && !selectedImage)}
+                >
+                  {loading ? "Thinking..." : "✨ Ask AI"}
+                </button>
+              </form>
+            </section>
+          )}
+
+          {/* QUIZ GENERATOR */}
+          {activePage === "quiz" && (
+            <section id="quiz-section" className="card quiz-section">
+              <h2>🎯 AI Quiz Generator</h2>
+
+              <p>
+                Challenge yourself! Generate questions, earn points, and
+                check your understanding.
+              </p>
+
+              <form onSubmit={handleGenerateQuiz}>
+                <input
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  placeholder="Enter topic (e.g. Python Basics)"
+                  required
+                />
+
+                <select
+                  value={numQuestions}
+                  onChange={(e) => setNumQuestions(e.target.value)}
+                >
+                  <option value="5">5 Questions</option>
+                  <option value="10">10 Questions</option>
+                </select>
+
+                <button type="submit" disabled={quizLoading}>
+                  {quizLoading
+                    ? "✨ Creating Your Quiz..."
+                    : "🚀 Start Quiz"}
+                </button>
+              </form>
+
+              {quizError && <p className="error">{quizError}</p>}
+
+              {quiz.length > 0 && !quizFinished && currentQuestion && (
+                <div className="quiz-result">
+                  <p>
+                    🏁 Question {currentIndex + 1} of {quiz.length}
+                  </p>
+
+                  <h3>{currentQuestion.question}</h3>
+
+                  <div className="quiz-options">
+                    {(Array.isArray(currentQuestion.options)
+                      ? currentQuestion.options
+                      : []
+                    ).map((option, index) => {
+                      const optionText = getOptionText(option);
+
+                      const isCorrect = isAnswerCorrect(
+                        optionText,
+                        correctAnswer,
+                        option,
+                        currentQuestion.options
+                      );
+
+                      const isSelected =
+                        selectedAnswer &&
+                        String(selectedAnswer).trim().toLowerCase() ===
+                          String(optionText).trim().toLowerCase();
+
+                      let optionClass = "";
+
+                      if (selectedAnswer && isCorrect) {
+                        optionClass = "correct";
+                      } else if (isSelected && !isCorrect) {
+                        optionClass = "incorrect";
+                      }
+
+                      return (
+                        <button
+                          type="button"
+                          key={index}
+                          className={optionClass}
+                          onClick={() => handleAnswer(optionText)}
+                          disabled={Boolean(selectedAnswer)}
+                        >
+                          <span>{optionText}</span>
+
+                          {selectedAnswer && isCorrect && (
+                            <strong
+                              style={{
+                                color: "#4caf50",
+                                marginLeft: "10px",
+                                fontSize: "19px",
+                              }}
+                            >
+                              ✓
+                            </strong>
+                          )}
+
+                          {selectedAnswer && isSelected && !isCorrect && (
+                            <strong
+                              style={{
+                                color: "#f44336",
+                                marginLeft: "10px",
+                                fontSize: "19px",
+                              }}
+                            >
+                              ✗
+                            </strong>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {selectedAnswer && (
+                    <div
+                      className="quiz-explanation"
+                      style={{
+                        marginTop: "20px",
+                        padding: "18px",
+                        borderRadius: "12px",
+                        background: answerIsCorrect
+                          ? "rgba(76, 175, 80, 0.12)"
+                          : "rgba(244, 67, 54, 0.12)",
+                        border: answerIsCorrect
+                          ? "1px solid #4caf50"
+                          : "1px solid #f44336",
+                      }}
+                    >
+                      <h3
+                        style={{
+                          color: answerIsCorrect ? "#4caf50" : "#f44336",
+                          marginBottom: "12px",
+                        }}
+                      >
+                        {answerIsCorrect
+                          ? "✓ Correct Answer! Excellent work!"
+                          : "✗ Wrong Answer! Don't give up!"}
+                      </h3>
+
+                      {!answerIsCorrect && (
+                        <p style={{ marginBottom: "12px" }}>
+                          <strong style={{ color: "#4caf50" }}>
+                            ✓ Correct option:
+                          </strong>{" "}
+                          {String(correctAnswer ?? "Not provided")}
+                        </p>
+                      )}
+
+                      <p style={{ lineHeight: "1.7" }}>
+                        <strong>💡 Explanation:</strong>{" "}
+                        {currentQuestion.explanation ||
+                          currentQuestion.explain ||
+                          "Review this concept and try again next time."}
+                      </p>
+
+                      <button
+                        type="button"
+                        onClick={handleNextQuestion}
+                        disabled={quizSaving}
+                        style={{ marginTop: "16px" }}
+                      >
+                        {quizSaving
+                          ? "Saving Results..."
+                          : currentIndex === quiz.length - 1
+                          ? "🏆 Finish Quiz"
+                          : "Next Question →"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {quizFinished && (
+                <div className="quiz-result">
+                  <h3>🎉 Quiz Completed!</h3>
+                  <p>Your Score: {score} / {quiz.length}</p>
+
+                  <p>
+                    {score === quiz.length
+                      ? "🌟 Perfect score! Amazing work!"
+                      : score >= quiz.length / 2
+                      ? "👏 Good job! Keep practising."
+                      : "💪 Keep learning. You will improve!"}
+                  </p>
+
+                  {quizSaving && <p>Saving your quiz results...</p>}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuiz([]);
+                      setQuizFinished(false);
+                      setSelectedAnswer("");
+                      setCurrentIndex(0);
+                      setScore(0);
+                      setQuizId(null);
+                      setQuizAnswers([]);
+                      setQuizError("");
+                    }}
+                    disabled={quizSaving}
+                  >
+                    🔄 Try Another Quiz
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ROADMAP GENERATOR */}
+          {activePage === "roadmap" && (
+            <section id="roadmap-section" className="card roadmap-section">
+              <h2>🗺️ Personalized Learning Roadmap</h2>
+
+              <p>
+                Tell us what you want to learn. AI will create a personalized
+                learning plan just for you.
+              </p>
+
+              <form onSubmit={handleGenerateRoadmap}>
+                <input
+                  id="roadmap-topic-input"
+                  value={roadmapTopic}
+                  onChange={(e) => setRoadmapTopic(e.target.value)}
+                  placeholder="Enter topic (e.g. Python Programming)"
+                  required
+                />
+
+                <select
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                >
+                  {[1, 2, 3, 4, 5, 6, 8, 12].map((week) => (
+                    <option key={week} value={week}>
+                      {week} {week === 1 ? "Week" : "Weeks"}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={skillLevel}
+                  onChange={(e) => setSkillLevel(e.target.value)}
+                >
+                  <option value="Beginner">Beginner</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="Advanced">Advanced</option>
+                </select>
+
+                <button type="submit" disabled={roadmapLoading}>
+                  {roadmapLoading
+                    ? "✨ Creating Your Roadmap..."
+                    : "🚀 Generate My Roadmap"}
+                </button>
+              </form>
+
+              {roadmapError && <p className="error">{roadmapError}</p>}
+
+              {roadmap && (
+                <div className="roadmap-result">
+                  <div className="roadmap-intro">
+                    <h2>{roadmap.title}</h2>
+                    <p>{roadmap.introduction}</p>
+                  </div>
+
+                  <h3>📅 Your Learning Plan</h3>
+
+                  {roadmap.weeks?.map((week) => (
+                    <div className="roadmap-week" key={week.week}>
+                      <h3>
+                        Week {week.week}: {week.title}
+                      </h3>
+
+                      <h4>📚 Topics to Learn</h4>
+
+                      <ul>
+                        {week.topics?.map((item, index) => (
+                          <li key={index}>📘 {item}</li>
+                        ))}
+                      </ul>
+
+                      <h4>🧠 Practice Tasks</h4>
+
+                      <ul>
+                        {week.tasks?.map((item, index) => (
+                          <li key={index}>✏️ {item}</li>
+                        ))}
+                      </ul>
+
+                      <p>
+                        <strong>🎯 Weekly Goal:</strong> {week.goal}
+                      </p>
+                    </div>
+                  ))}
+
+                  <div className="roadmap-project">
+                    <h3>🏆 Mini Project</h3>
+                    <p>{roadmap.mini_project}</p>
+
+                    <h3>🎉 Final Outcome</h3>
+                    <p>{roadmap.final_outcome}</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => navigateToPage("interactive-learning")}
+                  >
+                    🚀 Start Interactive Learning
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* INTERACTIVE LEARNING ZONE */}
+          {activePage === "interactive-learning" && (
+            <section
+              id="interactive-learning-section"
+              className="card roadmap-section"
+            >
+              <h2>🎮 Interactive Learning Zone</h2>
+
+              <p>
+                Learn step by step with fun facts, practical examples,
+                exciting challenges, and your own Personal AI Tutor.
+              </p>
+
+              {!roadmap ? (
+                <div className="interactive-empty">
+                  <h3>🌱 Your Learning Adventure Starts Here!</h3>
+
+                  <p>
+                    First, create your personalized Learning Roadmap.
+                    Your topics and practice tasks will appear here.
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => navigateToPage("roadmap")}
+                  >
+                    ✨ Create My Learning Roadmap
+                  </button>
+                </div>
+              ) : (
+                <div className="interactive-learning-content">
+                  <div className="roadmap-intro">
+                    <h2>🚀 {roadmap.title}</h2>
+                    <p>{roadmap.introduction}</p>
+                    <p>
+                      🌱 Learn at your own pace. Complete one step to unlock
+                      the next one.
+                    </p>
+                  </div>
+
+                  <div className="roadmap-week">
+                    <h3>📊 Your Learning Progress</h3>
+
+                    <h2>
+                      {completedRoadmapStepCount} / {roadmapSteps.length} Steps
+                      Completed
+                    </h2>
+
+                    <div
+                      style={{
+                        width: "100%",
+                        height: "12px",
+                        background: "#333",
+                        borderRadius: "20px",
+                        overflow: "hidden",
+                        margin: "12px 0",
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: `${roadmapProgress}%`,
+                          height: "100%",
+                          background: "#c4f45d",
+                          transition: "width 0.3s ease",
+                        }}
+                      />
+                    </div>
+
+                    <p>{roadmapProgress}% completed</p>
+                  </div>
+
+                  {activeRoadmapStep ? (
+                    <div className="roadmap-week">
+                      <p>
+                        📅 Week {activeRoadmapStep.week}:{" "}
+                        {activeRoadmapStep.weekTitle}
+                      </p>
+
+                      <h2>
+                        {activeRoadmapStep.type === "project"
+                          ? "🏆 Final Project"
+                          : activeRoadmapStep.type === "task"
+                          ? "🧠 Practice Challenge"
+                          : "📚 Your Current Lesson"}
+                      </h2>
+
+                      <p>
+                        Step {currentRoadmapStep + 1} of {roadmapSteps.length}
+                      </p>
+
+                      <div className="learning-items">
+                        <LearningItem
+                          key={activeRoadmapStep.key}
+                          item={activeRoadmapStep.item}
+                          week={activeRoadmapStep.week}
+                          roadmapTopic={roadmapTopic}
+                          token={token}
+                          roadmapId={roadmap.roadmap_id || roadmap.id}
+                          itemKey={activeRoadmapStep.key}
+                          initiallyCompleted={roadmapCompletedItems.includes(
+                            activeRoadmapStep.key
+                          )}
+                          onCompletionChange={handleRoadmapCompletionChange}
+                        />
+                      </div>
+
+                      <div className="interactive-fun-fact">
+                        💡 <strong>Weekly Goal:</strong>{" "}
+                        {activeRoadmapStep.goal}
+                      </div>
+
+                      <p style={{ marginTop: "18px" }}>
+                        {roadmapCompletedItems.includes(activeRoadmapStep.key)
+                          ? "🎉 Great job! Your next lesson is ready."
+                          : "🌱 Understand this lesson and mark it completed to continue."}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="roadmap-project">
+                      <h2>🎉 Congratulations!</h2>
+                      <h3>You have completed your learning roadmap!</h3>
+
+                      <p>
+                        Amazing work! You completed all your lessons,
+                        practice challenges, and your final project.
+                      </p>
+
+                      <h3>🏆 Your Final Mini Project</h3>
+                      <p>{roadmap.mini_project}</p>
+
+                      <h3>🌟 Your Final Outcome</h3>
+                      <p>{roadmap.final_outcome}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export default App;
+

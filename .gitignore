@@ -1,0 +1,23 @@
+
+# Private environment files
+.env
+.env.*
+!.env.example
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# React and Node
+node_modules/
+dist/
+
+# Database
+*.db
+*.sqlite3
+
+# Editor and system files
+.vscode/
+.DS_Store
