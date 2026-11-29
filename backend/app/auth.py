@@ -681,6 +681,7 @@ def google_login(data: GoogleLoginRequest):
         "SELECT * FROM users WHERE email = ?",
         (email,)
     ).fetchone()
+    print("Forgot password account found:", bool(user), flush=True)
 
     if user:
 
