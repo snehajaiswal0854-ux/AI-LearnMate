@@ -50,6 +50,7 @@ password_hash = PasswordHash.recommended()
 print("AI LearnMate ENV file found:", ENV_FILE.exists())
 print("SMTP_EMAIL loaded:", bool(SMTP_EMAIL))
 print("SMTP_PASSWORD loaded:", bool(SMTP_PASSWORD))
+print("JWT_SECRET_KEY loaded:", bool(JWT_SECRET_KEY))
 # ---------------- DATABASE ----------------
 def get_db():
     connection = sqlite3.connect(DATABASE)
