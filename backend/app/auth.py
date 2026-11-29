@@ -1,16 +1,17 @@
 
 import os
 import re
+import json
 import sqlite3
 import uuid
 import secrets
 import hashlib
 import hmac
-import smtplib
 
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
-from email.message import EmailMessage
+from urllib.request import Request as URLRequest, urlopen
+from urllib.error import HTTPError, URLError
 
 import jwt
 from dotenv import load_dotenv
@@ -19,12 +20,13 @@ from google.auth.transport import requests
 from google.oauth2 import id_token
 from pydantic import BaseModel
 from pwdlib import PasswordHash
+
+
 # ---------------- CONFIGURATION ----------------
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 ENV_FILE = BACKEND_DIR / ".env"
 
-# Load environment variables from backend/.env
 load_dotenv(ENV_FILE, override=True)
 
 DATABASE = BACKEND_DIR / "learnmate.db"
@@ -32,10 +34,8 @@ DATABASE = BACKEND_DIR / "learnmate.db"
 JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 
-SMTP_HOST = (os.getenv("SMTP_HOST") or "smtp.gmail.com").strip()
-SMTP_PORT = int(os.getenv("SMTP_PORT") or "587")
-SMTP_EMAIL = (os.getenv("SMTP_EMAIL") or "").strip()
-SMTP_PASSWORD = (os.getenv("SMTP_PASSWORD") or "").replace(" ", "").strip()
+# Resend email configuration
+RESEND_API_KEY = (os.getenv("RESEND_API_KEY") or "").strip()
 
 JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7
@@ -44,19 +44,26 @@ RESET_CODE_EXPIRE_MINUTES = 10
 MAX_RESET_ATTEMPTS = 5
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
 password_hash = PasswordHash.recommended()
 
-# Safe diagnostic messages - never print passwords or secrets.
+
+# Safe diagnostic messages - never print secrets.
 print("AI LearnMate ENV file found:", ENV_FILE.exists())
-print("SMTP_EMAIL loaded:", bool(SMTP_EMAIL))
-print("SMTP_PASSWORD loaded:", bool(SMTP_PASSWORD))
+print("RESEND_API_KEY loaded:", bool(RESEND_API_KEY))
 print("JWT_SECRET_KEY loaded:", bool(JWT_SECRET_KEY))
+
+
 # ---------------- DATABASE ----------------
+
 def get_db():
     connection = sqlite3.connect(DATABASE)
     connection.row_factory = sqlite3.Row
     return connection
+
+
 def initialize_auth_database():
+
     connection = get_db()
     cursor = connection.cursor()
 
@@ -82,7 +89,11 @@ def initialize_auth_database():
     """)
 
     cursor.execute("PRAGMA table_info(chats)")
-    columns = [column["name"] for column in cursor.fetchall()]
+
+    columns = [
+        column["name"]
+        for column in cursor.fetchall()
+    ]
 
     if columns and "user_id" not in columns:
         cursor.execute(
@@ -94,6 +105,8 @@ def initialize_auth_database():
 
 
 initialize_auth_database()
+
+
 # ---------------- REQUEST MODELS ----------------
 
 class RegisterRequest(BaseModel):
@@ -119,13 +132,16 @@ class ResetPasswordRequest(BaseModel):
     email: str
     code: str
     new_password: str
+
+
 # ---------------- HELPERS ----------------
 
 def create_token(user_id: str):
+
     if not JWT_SECRET_KEY:
         raise HTTPException(
             status_code=500,
-            detail="JWT_SECRET_KEY is missing from backend/.env"
+            detail="JWT_SECRET_KEY is missing from the environment."
         )
 
     expiration = datetime.now(timezone.utc) + timedelta(
@@ -145,6 +161,7 @@ def create_token(user_id: str):
 
 
 def public_user(user):
+
     return {
         "id": user["id"],
         "name": user["name"],
@@ -153,6 +170,7 @@ def public_user(user):
 
 
 def create_auth_response(user):
+
     return {
         "access_token": create_token(user["id"]),
         "token_type": "bearer",
@@ -161,6 +179,7 @@ def create_auth_response(user):
 
 
 def get_current_user(authorization: str = Header(default=None)):
+
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(
             status_code=401,
@@ -172,7 +191,7 @@ def get_current_user(authorization: str = Header(default=None)):
     if not JWT_SECRET_KEY:
         raise HTTPException(
             status_code=500,
-            detail="JWT_SECRET_KEY is missing from backend/.env"
+            detail="JWT_SECRET_KEY is missing from the environment."
         )
 
     try:
@@ -212,25 +231,25 @@ def get_current_user(authorization: str = Header(default=None)):
         )
 
     return user
-# ---------------- EMAIL HELPER ----------------
+
+
+# ---------------- EMAIL HELPER (RESEND) ----------------
 
 def send_reset_email(email: str, code: str):
 
-    if not SMTP_EMAIL or not SMTP_PASSWORD:
-        print("ERROR: SMTP credentials were not loaded.")
+    if not RESEND_API_KEY:
+        print("ERROR: RESEND_API_KEY was not loaded.")
 
         raise HTTPException(
             status_code=500,
-            detail="Email settings are missing. Check SMTP_EMAIL and SMTP_PASSWORD in backend/.env."
+            detail="Email service is not configured. Please check RESEND_API_KEY in Render."
         )
 
-    message = EmailMessage()
-
-    message["Subject"] = "AI LearnMate - Password Reset Code"
-    message["From"] = SMTP_EMAIL
-    message["To"] = email
-
-    message.set_content(f"""
+    payload = {
+        "from": "AI LearnMate <onboarding@resend.dev>",
+        "to": [email],
+        "subject": "AI LearnMate - Password Reset Code",
+        "text": f"""
 Hello,
 
 We received a request to reset your AI LearnMate password.
@@ -245,44 +264,58 @@ If you did not request a password reset,
 you can ignore this email.
 
 AI LearnMate Team
-""")
+"""
+    }
+
+    request = URLRequest(
+        "https://api.resend.com/emails",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {RESEND_API_KEY}",
+            "Content-Type": "application/json"
+        },
+        method="POST"
+    )
 
     try:
-        print("Connecting to Gmail SMTP server...")
 
-        with smtplib.SMTP(
-            SMTP_HOST,
-            SMTP_PORT,
-            timeout=20
-        ) as server:
-
-            server.ehlo()
-            server.starttls()
-            server.ehlo()
-
-            server.login(
-                SMTP_EMAIL,
-                SMTP_PASSWORD
-            )
-
-            server.send_message(message)
+        with urlopen(request, timeout=20) as response:
+            response.read()
 
         print("Password reset email sent successfully.")
 
-    except Exception as error:
-        # Do not print credentials or the verification code.
-        print("SMTP sending failed:", type(error).__name__)
+    except HTTPError as error:
+
+        print(
+            "Resend sending failed. HTTP status:",
+            error.code
+        )
 
         raise HTTPException(
-            status_code=500,
-            detail="Unable to send verification email. Check Gmail SMTP settings and App Password."
+            status_code=502,
+            detail="Unable to send verification email. Please check your Resend settings."
+        )
+
+    except (URLError, TimeoutError) as error:
+
+        print(
+            "Resend connection failed:",
+            type(error).__name__
+        )
+
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to connect to the email service. Please try again later."
         )
 
 
 def hash_reset_code(code: str):
+
     return hashlib.sha256(
         code.encode("utf-8")
     ).hexdigest()
+
+
 # ---------------- REGISTER ----------------
 
 @router.post("/register")
@@ -322,6 +355,7 @@ def register(data: RegisterRequest):
     connection = get_db()
 
     try:
+
         connection.execute("""
             INSERT INTO users
             (id, email, name, password_hash, created_at)
@@ -342,6 +376,7 @@ def register(data: RegisterRequest):
         ).fetchone()
 
     except sqlite3.IntegrityError:
+
         raise HTTPException(
             status_code=409,
             detail="An account with this email already exists."
@@ -351,6 +386,8 @@ def register(data: RegisterRequest):
         connection.close()
 
     return create_auth_response(user)
+
+
 # ---------------- EMAIL LOGIN ----------------
 
 @router.post("/login")
@@ -383,6 +420,8 @@ def login(data: LoginRequest):
         )
 
     return create_auth_response(user)
+
+
 # ---------------- FORGOT PASSWORD ----------------
 
 @router.post("/forgot-password")
@@ -399,10 +438,11 @@ def forgot_password(data: ForgotPasswordRequest):
             detail="Enter a valid email address."
         )
 
-    if not SMTP_EMAIL or not SMTP_PASSWORD:
+    # Check Resend configuration, not Gmail SMTP.
+    if not RESEND_API_KEY:
         raise HTTPException(
             status_code=500,
-            detail="Email settings are missing. Check SMTP_EMAIL and SMTP_PASSWORD in backend/.env."
+            detail="Email service is not configured. Please check RESEND_API_KEY in Render."
         )
 
     connection = get_db()
@@ -413,6 +453,7 @@ def forgot_password(data: ForgotPasswordRequest):
     ).fetchone()
 
     if not user:
+
         connection.close()
 
         return {
@@ -435,6 +476,7 @@ def forgot_password(data: ForgotPasswordRequest):
         ).total_seconds()
 
         if elapsed < 60:
+
             connection.close()
 
             raise HTTPException(
@@ -471,6 +513,8 @@ def forgot_password(data: ForgotPasswordRequest):
     return {
         "message": "If an account exists for this email, a verification code has been sent."
     }
+
+
 # ---------------- RESET PASSWORD ----------------
 
 @router.post("/reset-password")
@@ -500,6 +544,7 @@ def reset_password(data: ResetPasswordRequest):
     ).fetchone()
 
     if not reset_record:
+
         connection.close()
 
         raise HTTPException(
@@ -586,6 +631,8 @@ def reset_password(data: ResetPasswordRequest):
     return {
         "message": "Password reset successfully. You can now log in with your new password."
     }
+
+
 # ---------------- GOOGLE LOGIN ----------------
 
 @router.post("/google")
@@ -598,6 +645,7 @@ def google_login(data: GoogleLoginRequest):
         )
 
     try:
+
         google_user = id_token.verify_oauth2_token(
             data.credential,
             requests.Request(),
@@ -605,6 +653,7 @@ def google_login(data: GoogleLoginRequest):
         )
 
     except ValueError:
+
         raise HTTPException(
             status_code=401,
             detail="Google sign-in verification failed."
@@ -619,6 +668,7 @@ def google_login(data: GoogleLoginRequest):
         or not google_user.get("email_verified")
         or not google_sub
     ):
+
         raise HTTPException(
             status_code=401,
             detail="Google account email could not be verified."
@@ -637,6 +687,7 @@ def google_login(data: GoogleLoginRequest):
             user["google_sub"]
             and user["google_sub"] != google_sub
         ):
+
             connection.close()
 
             raise HTTPException(
@@ -685,6 +736,7 @@ def google_login(data: GoogleLoginRequest):
 def get_my_account(
     current_user=Depends(get_current_user)
 ):
+
     return {
         "user": public_user(current_user)
     }
