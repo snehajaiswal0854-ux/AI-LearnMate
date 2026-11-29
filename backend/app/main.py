@@ -130,9 +130,6 @@ app = FastAPI(
 
 app.include_router(auth_router)
 
-app.add_middleware(
-    CORSMiddleware,
-    
 
 app.add_middleware(
     CORSMiddleware,
