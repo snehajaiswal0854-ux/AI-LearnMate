@@ -1,4 +1,5 @@
-const API_URL = "http://127.0.0.1:8000";
+
+const API_URL = "https://ai-learnmate-6q4b.onrender.com";
 
 export async function checkBackend() {
   const response = await fetch(`${API_URL}/health`);
@@ -9,3 +10,5 @@ export async function checkBackend() {
 
   return response.json();
 }
+
+export { API_URL };
