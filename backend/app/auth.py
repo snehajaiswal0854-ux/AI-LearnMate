@@ -464,6 +464,7 @@ def forgot_password(data: ForgotPasswordRequest):
         "SELECT created_at FROM password_reset_codes WHERE email = ?",
         (email,)
     ).fetchone()
+    print("Forgot password account found:", bool(user), flush=True)
 
     if existing:
 
