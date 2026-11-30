@@ -4,7 +4,7 @@ import ReactMarkdown from "react-markdown";
 import { checkBackend } from "./services/api";
 import "./App.css";
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "https://ai-learnmate-6q4b.onrender.com";
 // ======================================
 // INTERACTIVE LEARNING ITEM
 // ======================================

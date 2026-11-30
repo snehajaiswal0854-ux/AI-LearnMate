@@ -1,13 +1,24 @@
-const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "https://ai-learnmate-6q4b.onrender.com"
+).replace(/\/+$/, "");
 
 export async function checkBackend() {
-  const response = await fetch(`${API_URL}/health`);
+  try {
+    const response = await fetch(`${API_URL}/health`);
 
-  if (!response.ok) {
-    throw new Error("Backend connection failed");
+    if (!response.ok) {
+      throw new Error(`Backend returned status ${response.status}`);
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Backend connection error:", error);
+    throw new Error(
+      `Cannot connect to AI-LearnMate backend: ${error.message}`
+    );
   }
-
-  return response.json();
 }
 
 export { API_URL };
