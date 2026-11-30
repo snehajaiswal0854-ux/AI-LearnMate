@@ -1,5 +1,4 @@
-
-const API_URL = "https://ai-learnmate-6q4b.onrender.com";
+const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 export async function checkBackend() {
   const response = await fetch(`${API_URL}/health`);

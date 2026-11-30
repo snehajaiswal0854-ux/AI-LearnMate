@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { GoogleLogin } from "@react-oauth/google";
 import ReactMarkdown from "react-markdown";
 import { checkBackend } from "./services/api";
 import "./App.css";
 
-const API_URL = "https://ai-learnmate-6q4b.onrender.com";
-
+const API_URL = "http://127.0.0.1:8000";
 // ======================================
 // INTERACTIVE LEARNING ITEM
 // ======================================
-
 function LearningItem({
   item,
   week,
@@ -387,6 +386,7 @@ function App() {
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authChecking, setAuthChecking] = useState(true);
+  const googleButtonRef = useRef(null);
 
   // Login password visibility
   const [showAuthPassword, setShowAuthPassword] = useState(false);
@@ -1071,41 +1071,71 @@ const handleChangePassword = async (e) => {
     restoreSession();
   }, []);
 
-  // ======================================
-  // CHAT HISTORY
-  // ======================================
+// ======================================
+// CHAT HISTORY
+// ======================================
 
-  useEffect(() => {
-    if (!token) {
-      setChats([]);
-      return;
+useEffect(() => {
+  if (!token) return;
+
+  const loadChats = async () => {
+    try {
+      const response = await fetch(`${API_URL}/chats`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error("Unable to load chat history.");
+      }
+
+      const data = await response.json();
+      setChats(Array.isArray(data) ? data : []);
+    } catch (error) {
+      setChatError(error.message);
+    }
+  };
+
+  loadChats();
+}, [token]);
+
+// ======================================
+// AUTHENTICATION
+// ======================================
+  const handleGoogleCredential = async (response) => {
+  try {
+    setAuthLoading(true);
+    setAuthError("");
+
+    const res = await fetch(`${API_URL}/auth/google`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        credential: response.credential,
+      }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.detail || "Google login failed.");
     }
 
-    const loadChats = async () => {
-      try {
-        const response = await fetch(`${API_URL}/chats`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+    if (!data.access_token) {
+      throw new Error("No access token received.");
+    }
 
-        if (!response.ok) {
-          throw new Error("Unable to load chat history.");
-        }
+    localStorage.setItem("learnmate_token", data.access_token);
+    setToken(data.access_token);
+    setUser(data.user);
 
-        const data = await response.json();
-        setChats(Array.isArray(data) ? data : []);
-      } catch (error) {
-        setChatError(error.message);
-      }
-    };
-
-    loadChats();
-  }, [token]);
-
-  // ======================================
-  // AUTHENTICATION
-  // ======================================
+  } catch (error) {
+    setAuthError(error.message || "Google login failed.");
+  } finally {
+    setAuthLoading(false);
+  }
+};
 
   const handleAuthentication = async (e) => {
     e.preventDefault();
@@ -2045,6 +2075,23 @@ const handleLogout = () => {
                   {authLoading ? "Please wait..." : "Sign In"}
                 </button>
               </form>
+                            <div className="auth-divider">
+                <span>OR</span>
+              </div>
+
+              <div className="google-login-container">
+                <GoogleLogin
+                  onSuccess={handleGoogleCredential}
+                  onError={() => {
+                    setAuthError("Google sign-in failed. Please try again.");
+                  }}
+                  theme="outline"
+                  size="large"
+                  text="signin_with"
+                  shape="rectangular"
+                  width="300"
+                />
+              </div>
 
               <div className="auth-switch">
                 Don't have an account?{" "}
@@ -2108,6 +2155,25 @@ const handleLogout = () => {
                 </button>
               </form>
 
+              <div className="auth-divider">
+                <span>OR CONTINUE WITH</span>
+              </div>
+
+              <div className="google-login-container">
+                <GoogleLogin
+                  onSuccess={handleGoogleCredential}
+                  onError={() => {
+                    setAuthError("Google login failed. Please try again.");
+                  }}
+                  theme="outline"
+                  size="large"
+                  text="continue_with"
+                  shape="rectangular"
+                  width="100%"
+                />
+              </div>
+
+
               <div className="auth-switch">
                 Already have an account?{" "}
                 <button
@@ -2156,6 +2222,25 @@ const handleLogout = () => {
                     : "Send Verification Code"}
                 </button>
               </form>
+
+              <div className="auth-divider">
+                <span>OR CONTINUE WITH</span>
+              </div>
+
+              <div className="google-login-container">
+                <GoogleLogin
+                  onSuccess={handleGoogleCredential}
+                  onError={() => {
+                    setAuthError("Google login failed. Please try again.");
+                  }}
+                  theme="outline"
+                  size="large"
+                  text="continue_with"
+                  shape="rectangular"
+                  width="100%"
+                />
+              </div>
+
 
               <div className="auth-switch">
                 <button
