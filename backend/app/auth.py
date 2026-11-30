@@ -29,7 +29,7 @@ from pwdlib import PasswordHash
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 ENV_FILE = BACKEND_DIR / ".env"
 
-load_dotenv(ENV_FILE, override=True)
+load_dotenv(ENV_FILE, override=False)
 
 DATABASE = BACKEND_DIR / "learnmate.db"
 
