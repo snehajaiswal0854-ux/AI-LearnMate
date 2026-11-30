@@ -30,10 +30,9 @@ jobs:
         run: npm ci
         working-directory: frontend
 
-      - name: Build website
+           - name: Build website
         run: npm run build
         working-directory: frontend
-
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
