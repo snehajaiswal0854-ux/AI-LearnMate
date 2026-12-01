@@ -1413,3 +1413,18 @@ button:focus-visible,
   border-color: #c4f45d;
 }
 
+.markdown-answer {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.markdown-answer .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 12px 4px;
+  text-align: center;
+}
+
+.markdown-answer .katex {
+  max-width: 100%;
+}

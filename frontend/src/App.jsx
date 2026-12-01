@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { GoogleLogin } from "@react-oauth/google";
 import ReactMarkdown from "react-markdown";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
+
 import { checkBackend } from "./services/api";
 import "./App.css";
 
@@ -266,7 +270,12 @@ ${studentQuestion}
           ) : (
             lesson && (
               <div className="markdown-answer lesson-content">
-                <ReactMarkdown>{lesson}</ReactMarkdown>
+                <ReactMarkdown
+  remarkPlugins={[remarkMath]}
+  rehypePlugins={[rehypeKatex]}
+>
+  {lesson}
+</ReactMarkdown>
               </div>
             )
           )}
@@ -300,7 +309,12 @@ ${studentQuestion}
           <div className="learning-message" key={index}>
             <strong>{message.role}</strong>
             <div className="markdown-answer">
-              <ReactMarkdown>{message.content}</ReactMarkdown>
+              <ReactMarkdown
+  remarkPlugins={[remarkMath]}
+  rehypePlugins={[rehypeKatex]}
+>
+  {message.content}
+</ReactMarkdown>
             </div>
           </div>
         ))}
@@ -3049,34 +3063,41 @@ const handleLogout = () => {
               </div>
 
               {chatMessages.length > 0 && (
-                <div className="saved-chat-messages">
-                  {chatMessages.map((message, index) => (
-                    <div className="saved-chat-message" key={index}>
-                      <strong>
-                        {message.role === "user" || message.role === "You"
-                          ? "You"
-                          : "AI LearnMate"}
-                      </strong>
+  <div className="saved-chat-messages">
+    {chatMessages.map((message, index) => (
+      <div className="saved-chat-message" key={index}>
+        <strong>
+          {message.role === "user" || message.role === "You"
+            ? "You"
+            : "AI LearnMate"}
+        </strong>
 
-                      <div className="markdown-answer">
-                        <ReactMarkdown>
-                          {message.content || ""}
-                        </ReactMarkdown>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+        <div className="markdown-answer">
+          <ReactMarkdown
+            remarkPlugins={[remarkMath]}
+            rehypePlugins={[rehypeKatex]}
+          >
+            {message.content || ""}
+          </ReactMarkdown>
+        </div>
+      </div>
+    ))}
+  </div>
+)}
 
-              {answer && chatMessages.length === 0 && (
-                <div className="answer">
-                  <h3>AI Answer</h3>
-                  <div className="markdown-answer">
-                    <ReactMarkdown>{answer}</ReactMarkdown>
-                  </div>
-                </div>
-              )}
-
+{answer && chatMessages.length === 0 && (
+  <div className="answer">
+    <h3>AI Answer</h3>
+    <div className="markdown-answer">
+      <ReactMarkdown
+        remarkPlugins={[remarkMath]}
+        rehypePlugins={[rehypeKatex]}
+      >
+        {answer}
+      </ReactMarkdown>
+    </div>
+  </div>
+)}
               {chatError && <p className="error">{chatError}</p>}
 
               <form onSubmit={handleAsk}>
