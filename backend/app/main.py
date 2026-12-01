@@ -5,6 +5,7 @@ import smtplib
 from email.message import EmailMessage
 
 import os
+import re
 import json
 import sqlite3
 import uuid
@@ -62,14 +63,17 @@ def initialize_database():
         )
     """)
 
-    # Migrate older chat databases safely.
     chat_columns = [
         row["name"]
-        for row in connection.execute("PRAGMA table_info(chats)").fetchall()
+        for row in connection.execute(
+            "PRAGMA table_info(chats)"
+        ).fetchall()
     ]
 
     if "user_id" not in chat_columns:
-        connection.execute("ALTER TABLE chats ADD COLUMN user_id TEXT")
+        connection.execute(
+            "ALTER TABLE chats ADD COLUMN user_id TEXT"
+        )
 
     connection.execute("""
         CREATE TABLE IF NOT EXISTS messages (
@@ -82,7 +86,6 @@ def initialize_database():
         )
     """)
 
-    # Every quiz attempt belongs to one signed-in user.
     connection.execute("""
         CREATE TABLE IF NOT EXISTS quiz_attempts (
             id TEXT PRIMARY KEY,
@@ -98,7 +101,6 @@ def initialize_database():
         )
     """)
 
-    # Every saved roadmap belongs to one signed-in user.
     connection.execute("""
         CREATE TABLE IF NOT EXISTS roadmap_records (
             id TEXT PRIMARY KEY,
@@ -130,19 +132,19 @@ app = FastAPI(
 
 app.include_router(auth_router)
 
-
 app.add_middleware(
-   CORSMiddleware,
-allow_origins=[
-    "http://localhost:5173",
-    "http://localhost:5174",
-    "https://snehajaiswal0854-ux.github.io",
-    "https://ai-learn-mate-three.vercel.app"
-],
-allow_credentials=True,
-allow_methods=["*"],
-allow_headers=["*"],
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "https://snehajaiswal0854-ux.github.io",
+        "https://ai-learn-mate-three.vercel.app"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
+
 
 # ==========================================
 # REQUEST MODELS
@@ -225,9 +227,174 @@ def get_owned_roadmap(connection, roadmap_id, user_id):
     ).fetchone()
 
     if not roadmap:
-        raise HTTPException(status_code=404, detail="Roadmap not found.")
+        raise HTTPException(
+            status_code=404,
+            detail="Roadmap not found."
+        )
 
     return roadmap
+
+
+# ==========================================
+# DETERMINISTIC FORMULA ANSWERS
+# ==========================================
+
+def get_direct_formula_answer(question: str) -> Optional[str]:
+    """Return a reliable formula answer for drift-current questions."""
+
+    normalized = re.sub(
+        r"[^a-z0-9]+",
+        " ",
+        question.lower()
+    ).strip()
+
+    normalized = " ".join(normalized.split())
+
+    mentions_drift_current = "drift current" in normalized
+
+    asks_for_formula = any(
+        phrase in normalized
+        for phrase in (
+            "formula",
+            "formulas",
+            "equation",
+            "equations",
+            "expression",
+            "expressions",
+            "relation",
+            "relationship"
+        )
+    )
+
+    asks_for_deep_explanation = any(
+        phrase in normalized
+        for phrase in (
+            "derive",
+            "derivation",
+            "step by step",
+            "in detail",
+            "detailed"
+        )
+    )
+
+    if not (mentions_drift_current and asks_for_formula):
+        return None
+
+    if asks_for_deep_explanation:
+        return None
+
+    # ======================================
+    # DRIFT CURRENT DENSITY
+    # ======================================
+
+    if "density" in normalized:
+        return (
+            "**Drift Current Density — Main Formula**\n\n"
+            "$$J = \\sigma E$$\n\n"
+
+            "**Related formulas:**\n\n"
+
+            "1. Electron current density:\n"
+            "$$J_n = qn\\mu_n E = qnv_{dn}$$\n\n"
+
+            "2. Hole current density:\n"
+            "$$J_p = qp\\mu_p E = qpv_{dp}$$\n\n"
+
+            "3. Total current density:\n"
+            "$$J = J_n + J_p = q(n\\mu_n + p\\mu_p)E$$\n\n"
+
+            "4. Current and current density:\n"
+            "$$I = JA$$\n\n"
+
+            "5. Conductivity:\n"
+            "$$\\sigma = q(n\\mu_n + p\\mu_p)$$\n\n"
+
+            "**What is J?**\n"
+            "$J$ is **current density**: the electric current flowing "
+            "through each unit of cross-sectional area. "
+            "Its SI unit is A/m$^2$. It is different from $I$, "
+            "which is the total current in amperes (A).\n\n"
+
+            "**Meaning of every symbol:**\n"
+            "- $J$ = total drift current density (A/m$^2$)\n"
+            "- $J_n$ = electron drift current density (A/m$^2$)\n"
+            "- $J_p$ = hole drift current density (A/m$^2$)\n"
+            "- $I$ = total drift current (A)\n"
+            "- $q$ = magnitude of charge of one electron "
+            "(approximately $1.602\\times10^{-19}$ C)\n"
+            "- $n$ = electron concentration (m$^{-3}$)\n"
+            "- $p$ = hole concentration (m$^{-3}$)\n"
+            "- $\\mu_n$ = electron mobility (m$^2$/V\\,s)\n"
+            "- $\\mu_p$ = hole mobility (m$^2$/V\\,s)\n"
+            "- $v_{dn}$ = electron drift-speed magnitude (m/s)\n"
+            "- $v_{dp}$ = hole drift-speed magnitude (m/s)\n"
+            "- $E$ = electric-field magnitude (V/m)\n"
+            "- $\\sigma$ = electrical conductivity (S/m)\n"
+            "- $A$ = cross-sectional area (m$^2$)\n\n"
+
+            "**How they connect:**\n"
+            "$J_n$ and $J_p$ are the electron and hole parts of "
+            "current density. Add them to get total current density "
+            "$J$. For a uniform cross-section, multiply by area: "
+            "$I=JA$."
+        )
+
+    # ======================================
+    # TOTAL DRIFT CURRENT
+    # ======================================
+
+    return (
+        "**Drift Current — Main Formula**\n\n"
+        "$$\\boxed{I = neAv_d}$$\n\n"
+
+        "This is the common **electron-only total-current** formula.\n\n"
+
+        "**Other related formulas:**\n\n"
+
+        "1. Electron drift current density:\n"
+        "$$J_n = nev_d = qn\\mu_n E$$\n\n"
+
+        "2. Hole drift current density:\n"
+        "$$J_p = q p\\mu_p E$$\n\n"
+
+        "3. Total current density (electrons and holes):\n"
+        "$$J = J_n + J_p = q(n\\mu_n + p\\mu_p)E = \\sigma E$$\n\n"
+
+        "4. Total current from current density:\n"
+        "$$I = JA$$\n\n"
+
+        "5. Total drift current for electrons and holes:\n"
+        "$$I = qA(n\\mu_n + p\\mu_p)E$$\n\n"
+
+        "6. Conductivity:\n"
+        "$$\\sigma = q(n\\mu_n + p\\mu_p)$$\n\n"
+
+        "**What is J?**\n"
+        "$J$ means **current density**. It tells us how much current "
+        "flows per unit cross-sectional area. Its SI unit is A/m$^2$. "
+        "Do not confuse it with $I$, which is the total current "
+        "and is measured in amperes (A).\n\n"
+
+        "**Meaning of every symbol:**\n"
+        "- $I$ = total current (A)\n"
+        "- $J$ = total current density (A/m$^2$)\n"
+        "- $J_n$ = electron current density (A/m$^2$)\n"
+        "- $J_p$ = hole current density (A/m$^2$)\n"
+        "- $n$ = number of free electrons per unit volume (m$^{-3}$)\n"
+        "- $p$ = number of holes per unit volume (m$^{-3}$)\n"
+        "- $e$ or $q$ = magnitude of electronic charge "
+        "(approximately $1.602\\times10^{-19}$ C)\n"
+        "- $A$ = cross-sectional area of the material (m$^2$)\n"
+        "- $v_d$ = electron drift-speed magnitude (m/s)\n"
+        "- $\\mu_n$ = electron mobility (m$^2$/V\\,s)\n"
+        "- $\\mu_p$ = hole mobility (m$^2$/V\\,s)\n"
+        "- $E$ = electric-field magnitude (V/m)\n"
+        "- $\\sigma$ = electrical conductivity (S/m)\n\n"
+
+        "**Key difference:**\n"
+        "$I = neAv_d$ gives total electron current, while "
+        "$J = \\sigma E$ gives current density."
+    )
 
 
 # ==========================================
@@ -236,12 +403,17 @@ def get_owned_roadmap(connection, roadmap_id, user_id):
 
 @app.get("/")
 def home():
-    return {"message": "Welcome to AI LearnMate!"}
+    return {
+        "message": "Welcome to AI LearnMate!"
+    }
 
 
 @app.get("/health")
 def health():
-    return {"status": "healthy", "project": "AI LearnMate"}
+    return {
+        "status": "healthy",
+        "project": "AI LearnMate"
+    }
 
 
 # ==========================================
@@ -253,31 +425,94 @@ def ask_question(request: QuestionRequest):
     question = request.question.strip()
 
     if not question:
-        raise HTTPException(status_code=400, detail="Please enter a question.")
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a question."
+        )
+
+    # Direct formula answer prevents Gemini from substituting
+    # current density when total drift current is requested.
+    direct_answer = get_direct_formula_answer(question)
+
+    if direct_answer is not None:
+        return {
+            "question": question,
+            "answer": direct_answer
+        }
 
     check_gemini()
 
     prompt = f"""
-You are AI LearnMate, an intelligent and friendly AI tutor.
+You are AI LearnMate, an accurate and student-friendly engineering tutor.
 
-Explain the student's question in a clear, organized,
-beginner-friendly style.
+FIRST identify the student's exact request. Then follow the matching mode.
 
-1. Start with a direct and simple answer.
-2. Use meaningful headings and subheadings.
-3. Write short paragraphs.
-4. Use bullet points for important information.
-5. Use numbered steps for processes.
-6. Highlight important terms using **bold**.
-7. Give simple real-world examples.
-8. For programming questions, include formatted code blocks.
-9. Explain difficult concepts in simple language.
-10. Avoid unnecessary repetition.
-11. End with a short summary when useful.
+MODE A — FORMULA / EQUATION REQUEST:
 
-Use Markdown formatting.
+- Put the exact formula requested at the very beginning.
+- Give all closely related standard formulas for that same quantity/topic.
+- Order them: exact requested formula first, then equivalent/general forms,
+  then useful special-case forms.
+- Clearly distinguish total current (I) from current density (J).
+- Never answer a request for total current using only a current-density formula.
+- After the formulas, define EVERY symbol that appears, including subscripts
+  (such as J_n and J_p) and Greek symbols (such as mu and sigma).
+- For each symbol, state its physical meaning and SI unit where applicable.
+- Explicitly explain that J means current density (A/m^2), while I means
+  total current (A). They are not interchangeable.
+- Briefly explain how the listed formulas are connected.
+- Do not add an introduction, greeting, analogy, history, or long theory.
+- Do not derive formulas unless the student asks for a derivation.
 
-Student's question: {question}
+MODE B — EXPLANATION REQUEST:
+
+- If the student asks to explain a formula, write the formula first.
+- Then define EVERY symbol in that formula and give its SI unit where applicable.
+- If J appears, clearly say J is current density (A/m^2); if I appears,
+  say I is total current (A). Explain the difference briefly.
+- Explain how the formula is used in one or two focused sentences.
+- Start other concept explanations with a one-sentence meaning, then the key idea.
+- Use a small number of clear points and one example only when useful.
+- Do not add long background theory, unrelated topics, or repeated summaries.
+- Make the explanation detailed only when the student says "in detail"
+  or asks for a step-by-step explanation.
+
+MODE C — DERIVATION REQUEST:
+
+- Write the final formula first.
+- Then show the derivation in logical steps.
+- Define every symbol used and give SI units where applicable.
+- If J and I both appear, explain that J is current density and I is total current.
+- Explain only the steps needed for the derivation.
+
+MODE D — DEFINITION / SIMPLE FACT:
+
+- Give the direct definition or fact first.
+- Keep it concise unless more detail is requested.
+
+MODE E — NUMERICAL PROBLEM:
+
+Use: Given, Required, Formula, Substitution, Calculation, Final Answer.
+
+GENERAL RULES:
+
+- Follow the wording of the student's latest question.
+- Never start with "Hello", "Great question", or similar filler.
+- No automatic "Would you like..." follow-up at the end.
+- Use simple English and accurate engineering terminology.
+- Use Markdown and valid LaTeX.
+- Do not invent a formula. If multiple conventions exist, identify the
+  applicable one briefly.
+
+MATHEMATICAL FORMATTING:
+
+- Inline math: $V = IR$
+- Display math on separate lines: $$V = IR$$
+- Use valid LaTeX for fractions, subscripts, powers, Greek letters and roots.
+- Never put equations inside code blocks or show raw LaTeX commands.
+
+Student's exact question:
+{question}
 """
 
     try:
@@ -288,11 +523,15 @@ Student's question: {question}
 
         return {
             "question": question,
-            "answer": response.text or "Sorry, I could not generate an answer."
+            "answer": (
+                response.text
+                or "Sorry, I could not generate an answer."
+            )
         }
 
     except Exception as error:
         print("Gemini error:", error)
+
         raise HTTPException(
             status_code=500,
             detail="Unable to generate an answer. Please try again."
@@ -313,7 +552,10 @@ def generate_quiz(
     num_questions = request.num_questions
 
     if not topic:
-        raise HTTPException(status_code=400, detail="Please enter a topic.")
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a topic."
+        )
 
     if num_questions < 1 or num_questions > 10:
         raise HTTPException(
@@ -354,15 +596,17 @@ Return ONLY valid JSON in this format:
         )
 
         quiz_data = json.loads(response.text)
-
         questions = quiz_data.get("questions", [])
 
         if len(questions) != num_questions:
-            raise ValueError("Unexpected number of questions returned.")
+            raise ValueError(
+                "Unexpected number of questions returned."
+            )
 
         quiz_id = str(uuid.uuid4())
 
         connection = get_db()
+
         connection.execute(
             """
             INSERT INTO quiz_attempts (
@@ -380,6 +624,7 @@ Return ONLY valid JSON in this format:
                 now_text()
             )
         )
+
         connection.commit()
         connection.close()
 
@@ -391,6 +636,7 @@ Return ONLY valid JSON in this format:
 
     except Exception as error:
         print("Quiz error:", error)
+
         raise HTTPException(
             status_code=500,
             detail="Unable to generate quiz. Please try again."
@@ -419,9 +665,16 @@ def complete_quiz(
 
     if not quiz:
         connection.close()
-        raise HTTPException(status_code=404, detail="Quiz not found.")
+        raise HTTPException(
+            status_code=404,
+            detail="Quiz not found."
+        )
 
-    questions = parse_json(quiz["questions_json"], [])
+    questions = parse_json(
+        quiz["questions_json"],
+        []
+    )
+
     answers = request.answers
 
     if len(answers) != len(questions):
@@ -431,7 +684,10 @@ def complete_quiz(
             detail="The submitted answers do not match this quiz."
         )
 
-    score = sum(1 for answer in answers if answer.get("is_correct") is True)
+    score = sum(
+        1 for answer in answers
+        if answer.get("is_correct") is True
+    )
 
     connection.execute(
         """
@@ -515,9 +771,14 @@ def delete_quiz_history(
     connection.close()
 
     if result.rowcount == 0:
-        raise HTTPException(status_code=404, detail="Quiz record not found.")
+        raise HTTPException(
+            status_code=404,
+            detail="Quiz record not found."
+        )
 
-    return {"message": "Quiz history deleted."}
+    return {
+        "message": "Quiz history deleted."
+    }
 
 
 @app.delete("/quiz/history")
@@ -532,7 +793,9 @@ def clear_quiz_history(current_user=Depends(get_current_user)):
     connection.commit()
     connection.close()
 
-    return {"message": "All quiz history cleared."}
+    return {
+        "message": "All quiz history cleared."
+    }
 
 
 # ==========================================
@@ -561,7 +824,11 @@ def generate_roadmap(
             detail="Choose a duration between 1 and 24 weeks."
         )
 
-    if skill_level not in ["Beginner", "Intermediate", "Advanced"]:
+    if skill_level not in [
+        "Beginner",
+        "Intermediate",
+        "Advanced"
+    ]:
         raise HTTPException(
             status_code=400,
             detail="Choose Beginner, Intermediate or Advanced."
@@ -620,11 +887,14 @@ Return ONLY valid JSON in this format:
         roadmap_data = json.loads(response.text)
 
         if len(roadmap_data.get("weeks", [])) != duration:
-            raise ValueError("Unexpected number of roadmap weeks.")
+            raise ValueError(
+                "Unexpected number of roadmap weeks."
+            )
 
         roadmap_id = str(uuid.uuid4())
 
         connection = get_db()
+
         connection.execute(
             """
             INSERT INTO roadmap_records (
@@ -654,6 +924,7 @@ Return ONLY valid JSON in this format:
 
     except Exception as error:
         print("Roadmap error:", error)
+
         raise HTTPException(
             status_code=500,
             detail="Unable to generate learning roadmap. Please try again."
@@ -682,10 +953,18 @@ def get_roadmap_history(current_user=Depends(get_current_user)):
     result = []
 
     for record in records:
-        roadmap_data = parse_json(record["roadmap_json"], {})
-        completed_items = parse_json(record["completed_items_json"], [])
+        roadmap_data = parse_json(
+            record["roadmap_json"],
+            {}
+        )
+
+        completed_items = parse_json(
+            record["completed_items_json"],
+            []
+        )
 
         total_items = 0
+
         for week in roadmap_data.get("weeks", []):
             total_items += len(week.get("topics", []))
             total_items += len(week.get("tasks", []))
@@ -721,15 +1000,22 @@ def update_roadmap_progress(
     current_user=Depends(get_current_user)
 ):
     if not request.item_key.strip():
-        raise HTTPException(status_code=400, detail="Invalid progress item.")
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid progress item."
+        )
 
     connection = get_db()
+
     roadmap = get_owned_roadmap(
-        connection, roadmap_id, current_user["id"]
+        connection,
+        roadmap_id,
+        current_user["id"]
     )
 
     completed_items = parse_json(
-        roadmap["completed_items_json"], []
+        roadmap["completed_items_json"],
+        []
     )
 
     if request.completed:
@@ -782,9 +1068,14 @@ def delete_roadmap_history(
     connection.close()
 
     if result.rowcount == 0:
-        raise HTTPException(status_code=404, detail="Roadmap not found.")
+        raise HTTPException(
+            status_code=404,
+            detail="Roadmap not found."
+        )
 
-    return {"message": "Roadmap deleted."}
+    return {
+        "message": "Roadmap deleted."
+    }
 
 
 @app.delete("/roadmaps/history")
@@ -799,7 +1090,9 @@ def clear_roadmap_history(current_user=Depends(get_current_user)):
     connection.commit()
     connection.close()
 
-    return {"message": "All roadmap history cleared."}
+    return {
+        "message": "All roadmap history cleared."
+    }
 
 
 # ==========================================
@@ -832,8 +1125,12 @@ def get_learning_progress(current_user=Depends(get_current_user)):
     connection.close()
 
     total_quizzes = len(quizzes)
-    total_questions = sum(q["total_questions"] for q in quizzes)
-    total_correct = sum(q["score"] for q in quizzes)
+    total_questions = sum(
+        q["total_questions"] for q in quizzes
+    )
+    total_correct = sum(
+        q["score"] for q in quizzes
+    )
 
     accuracy = (
         round(total_correct / total_questions * 100)
@@ -844,11 +1141,16 @@ def get_learning_progress(current_user=Depends(get_current_user)):
 
     for quiz_record in quizzes:
         topic_name = quiz_record["topic"]
+
         stats = topic_stats.setdefault(
-            topic_name, {"correct": 0, "incorrect": 0}
+            topic_name,
+            {"correct": 0, "incorrect": 0}
         )
 
-        answers = parse_json(quiz_record["answers_json"], [])
+        answers = parse_json(
+            quiz_record["answers_json"],
+            []
+        )
 
         for answer in answers:
             if answer.get("is_correct") is True:
@@ -865,7 +1167,9 @@ def get_learning_progress(current_user=Depends(get_current_user)):
         if not attempts:
             continue
 
-        percentage = round(stats["correct"] / attempts * 100)
+        percentage = round(
+            stats["correct"] / attempts * 100
+        )
 
         item = {
             "topic": topic_name,
@@ -883,8 +1187,15 @@ def get_learning_progress(current_user=Depends(get_current_user)):
     roadmap_completed = 0
 
     for record in roadmaps:
-        data = parse_json(record["roadmap_json"], {})
-        completed = parse_json(record["completed_items_json"], [])
+        data = parse_json(
+            record["roadmap_json"],
+            {}
+        )
+
+        completed = parse_json(
+            record["completed_items_json"],
+            []
+        )
 
         for week in data.get("weeks", []):
             roadmap_total += len(week.get("topics", []))
@@ -931,13 +1242,21 @@ def create_chat(
         INSERT INTO chats (id, title, created_at, user_id)
         VALUES (?, ?, ?, ?)
         """,
-        (chat_id, title, now_text(), current_user["id"])
+        (
+            chat_id,
+            title,
+            now_text(),
+            current_user["id"]
+        )
     )
 
     connection.commit()
     connection.close()
 
-    return {"chat_id": chat_id, "title": title}
+    return {
+        "chat_id": chat_id,
+        "title": title
+    }
 
 
 # ==========================================
@@ -959,6 +1278,7 @@ def get_chat_history(current_user=Depends(get_current_user)):
     ).fetchall()
 
     connection.close()
+
     return [dict(chat) for chat in chats]
 
 
@@ -983,7 +1303,10 @@ def open_chat(
 
     if not chat:
         connection.close()
-        raise HTTPException(status_code=404, detail="Chat not found.")
+        raise HTTPException(
+            status_code=404,
+            detail="Chat not found."
+        )
 
     messages = connection.execute(
         """
@@ -1017,7 +1340,11 @@ def send_chat_message(
     image_part = None
 
     if request.image_base64:
-        allowed_types = ["image/jpeg", "image/png", "image/webp"]
+        allowed_types = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ]
 
         if request.image_mime_type not in allowed_types:
             raise HTTPException(
@@ -1057,8 +1384,6 @@ def send_chat_message(
     if not user_message:
         user_message = "Please explain the attached image."
 
-    check_gemini()
-
     connection = get_db()
 
     chat = connection.execute(
@@ -1071,7 +1396,10 @@ def send_chat_message(
 
     if not chat:
         connection.close()
-        raise HTTPException(status_code=404, detail="Chat not found.")
+        raise HTTPException(
+            status_code=404,
+            detail="Chat not found."
+        )
 
     previous_messages = connection.execute(
         """
@@ -1087,45 +1415,93 @@ def send_chat_message(
         for item in previous_messages
     )
 
+    # Use the same deterministic drift-current formula behavior in chat.
+    direct_answer = get_direct_formula_answer(user_message)
+
     prompt = f"""
-You are AI LearnMate, a friendly personal AI tutor.
+You are AI LearnMate, an accurate and student-friendly engineering tutor.
 
-Continue this conversation naturally.
-
-Previous conversation:
+PREVIOUS CONVERSATION:
 {history_text}
 
-New student message:
+LATEST STUDENT MESSAGE:
 {user_message}
 
-If an image is attached:
-1. Carefully inspect it.
-2. Read visible text, questions, diagrams, or code.
-3. Explain it in beginner-friendly language.
-4. Solve questions step by step.
-5. If anything is unclear, say so instead of guessing.
+Answer the latest request directly. Follow its intent:
 
-Remember previous messages.
-Use examples and code when useful.
-Format your answer using Markdown.
+FORMULA REQUEST:
+- Put the exact requested formula first.
+- Give all closely related standard formulas for the same quantity/topic.
+- Order the exact requested formula first, then general/equivalent forms.
+- Clearly distinguish total current I from current density J.
+- Do not replace a requested total-current formula with only a density formula.
+- Define EVERY symbol that appears in the formulas, including subscripts such as
+  J_n and J_p and Greek symbols such as mu and sigma.
+- Give the physical meaning and SI unit of each symbol where applicable.
+- Explicitly explain that J is current density (A/m^2), whereas I is total current (A).
+- Briefly explain how the listed formulas are related, without a long theory section.
+- Do not derive unless asked.
+
+EXPLANATION REQUEST:
+- If asked to explain a formula, write the formula first.
+- Define EVERY symbol in it and give its SI unit where applicable.
+- Explain J as current density (A/m^2), and I as total current (A).
+- Briefly explain how the related formulas connect and how the formula is used.
+- For other concepts, start with the meaning and then the key idea.
+- Keep normal explanations focused and reasonably short.
+- Give a detailed explanation only when explicitly requested.
+- Avoid long introductions, analogies, unrelated theory and repetition.
+
+DERIVATION REQUEST:
+- Show the final formula first, then derive it step by step.
+- Define every symbol used and give SI units where applicable.
+- Explain the difference between J (current density) and I (total current) if both appear.
+
+DEFINITION / SIMPLE QUESTION:
+- Answer directly and concisely.
+
+NUMERICAL PROBLEM:
+- Use Given, Required, Formula, Substitution, Calculation, Final Answer.
+
+IMAGE:
+- Inspect the attached image and answer the exact visible question.
+- Do not guess unclear text.
+
+GENERAL:
+- No greetings or filler such as "Great question".
+- No automatic follow-up question at the end.
+- Use simple English, accurate engineering terminology and Markdown.
+- Use inline LaTeX as $...$ and display equations as $$...$$.
+- Never put equations in code blocks or output raw LaTeX commands.
+- Follow the student's latest instruction.
 """
 
     try:
-        contents = [prompt]
+        if direct_answer is not None and not image_part:
+            answer = direct_answer
 
-        if image_part:
-            contents.append(image_part)
+        else:
+            check_gemini()
 
-        response = client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=contents
-        )
+            contents = [prompt]
 
-        answer = response.text or "I could not generate an answer."
+            if image_part:
+                contents.append(image_part)
+
+            response = client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=contents
+            )
+
+            answer = (
+                response.text
+                or "I could not generate an answer."
+            )
 
     except Exception as error:
         connection.close()
         print("Chat image/Gemini error:", error)
+
         raise HTTPException(
             status_code=500,
             detail="Unable to generate a response. Please try again."
@@ -1143,7 +1519,12 @@ Format your answer using Markdown.
         INSERT INTO messages (chat_id, role, content, created_at)
         VALUES (?, ?, ?, ?)
         """,
-        (chat_id, "user", saved_user_message, created)
+        (
+            chat_id,
+            "user",
+            saved_user_message,
+            created
+        )
     )
 
     connection.execute(
@@ -1151,7 +1532,12 @@ Format your answer using Markdown.
         INSERT INTO messages (chat_id, role, content, created_at)
         VALUES (?, ?, ?, ?)
         """,
-        (chat_id, "assistant", answer, created)
+        (
+            chat_id,
+            "assistant",
+            answer,
+            created
+        )
     )
 
     if not previous_messages:
@@ -1160,13 +1546,20 @@ Format your answer using Markdown.
             UPDATE chats SET title = ?
             WHERE id = ? AND user_id = ?
             """,
-            (user_message[:45], chat_id, current_user["id"])
+            (
+                user_message[:45],
+                chat_id,
+                current_user["id"]
+            )
         )
 
     connection.commit()
     connection.close()
 
-    return {"chat_id": chat_id, "answer": answer}
+    return {
+        "chat_id": chat_id,
+        "answer": answer
+    }
 
 
 # ==========================================
@@ -1189,7 +1582,12 @@ Return ONLY valid JSON:
 
 {{
     "question": "Your question",
-    "options": ["Option A", "Option B", "Option C", "Option D"],
+    "options": [
+        "Option A",
+        "Option B",
+        "Option C",
+        "Option D"
+    ],
     "correct_answer": "Exact correct option",
     "explanation": "Explain why the answer is correct"
 }}
@@ -1208,6 +1606,7 @@ Do not generate multiple questions.
 
     except Exception as error:
         print("Practice question error:", error)
+
         raise HTTPException(
             status_code=500,
             detail="Question generation failed. Please try again."
@@ -1220,4 +1619,6 @@ Do not generate multiple questions.
 
 @app.post("/practice/answer")
 def check_practice_answer(request: PracticeAnswerRequest):
-    return {"message": "Answer endpoint is ready."}
+    return {
+        "message": "Answer endpoint is ready."
+    }

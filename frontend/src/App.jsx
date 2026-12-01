@@ -394,6 +394,18 @@ function App() {
 
   const [user, setUser] = useState(null);
   const [authMode, setAuthMode] = useState("login");
+const [securityQuestions, setSecurityQuestions] = useState([]);
+const [setupQuestion1, setSetupQuestion1] = useState("pet_name");
+const [setupQuestion2, setSetupQuestion2] = useState("favourite_colour");
+const [setupAnswer1, setSetupAnswer1] = useState("");
+const [setupAnswer2, setSetupAnswer2] = useState("");
+const [setupSecurityLoading, setSetupSecurityLoading] = useState(false);
+const [setupSecurityError, setSetupSecurityError] = useState("");
+const [setupSecurityMessage, setSetupSecurityMessage] = useState("");
+const [securityAnswers, setSecurityAnswers] = useState(["", ""]);
+const [recoveryToken, setRecoveryToken] = useState("");
+const [securityLoading, setSecurityLoading] = useState(false);
+const [securityQuestionIds, setSecurityQuestionIds] = useState([]);
   const [authName, setAuthName] = useState("");
   const [authEmail, setAuthEmail] = useState("");
   const [authPassword, setAuthPassword] = useState("");
@@ -1117,6 +1129,163 @@ useEffect(() => {
 // ======================================
 // AUTHENTICATION
 // ======================================
+
+// ======================================
+// START SECURITY QUESTION RECOVERY
+// ======================================
+
+const handleStartSecurityRecovery = async () => {
+  setAuthError("");
+  setResetMessage("");
+
+  if (!authEmail.trim()) {
+    setAuthError("Please enter your registered email first.");
+    return;
+  }
+
+  setSecurityLoading(true);
+
+  try {
+    const response = await fetch(
+      `${API_URL}/auth/security-questions/recovery-questions`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: authEmail.trim() }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "Unable to load security questions.");
+    }
+
+    setSecurityQuestions(data.questions || []);
+    setSecurityQuestionIds(
+      (data.questions || []).map((question) => question.id)
+    );
+    setSecurityAnswers(["", ""]);
+    setAuthMode("security-questions");
+  } catch (error) {
+    setAuthError(error.message);
+  } finally {
+    setSecurityLoading(false);
+  }
+};
+
+
+// ======================================
+// VERIFY SECURITY ANSWERS
+// ======================================
+
+const handleSecurityRecovery = async (e) => {
+  e.preventDefault();
+  setAuthError("");
+  setResetMessage("");
+
+  if (securityAnswers.some((answer) => !answer.trim())) {
+    setAuthError("Please answer both security questions.");
+    return;
+  }
+
+  setSecurityLoading(true);
+
+  try {
+    const response = await fetch(
+      `${API_URL}/auth/security-questions/recover`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: authEmail.trim(),
+          answers: securityQuestionIds.map((questionId, index) => ({
+            question_id: questionId,
+            answer: securityAnswers[index],
+          })),
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "Security verification failed.");
+    }
+
+    setRecoveryToken(data.recovery_token);
+    setResetPassword("");
+    setConfirmResetPassword("");
+    setAuthMode("security-reset");
+    setResetMessage("Security verification successful. Create a new password.");
+  } catch (error) {
+    setAuthError(error.message);
+  } finally {
+    setSecurityLoading(false);
+  }
+};
+
+
+// ======================================
+// RESET PASSWORD USING SECURITY QUESTIONS
+// ======================================
+
+const handleSecurityResetPassword = async (e) => {
+  e.preventDefault();
+  setAuthError("");
+  setResetMessage("");
+
+  if (resetPassword.length < 8) {
+    setAuthError("Password must contain at least 8 characters.");
+    return;
+  }
+
+  if (resetPassword !== confirmResetPassword) {
+    setAuthError("Passwords do not match.");
+    return;
+  }
+
+  setSecurityLoading(true);
+
+  try {
+    const response = await fetch(
+      `${API_URL}/auth/security-questions/reset-password`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: authEmail.trim(),
+          recovery_token: recoveryToken,
+          new_password: resetPassword,
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "Unable to reset password.");
+    }
+
+    setAuthMode("login");
+    setAuthPassword("");
+    setResetPassword("");
+    setConfirmResetPassword("");
+    setRecoveryToken("");
+    setSecurityAnswers(["", ""]);
+    setSecurityQuestions([]);
+    setSecurityQuestionIds([]);
+
+    setResetMessage(
+      "Password changed successfully! Please log in with your new password."
+    );
+  } catch (error) {
+    setAuthError(error.message);
+  } finally {
+    setSecurityLoading(false);
+  }
+};
+
   const handleGoogleCredential = async (response) => {
   try {
     setAuthLoading(true);
@@ -2236,6 +2405,17 @@ const handleLogout = () => {
                     : "Send Verification Code"}
                 </button>
               </form>
+              <div className="auth-switch">
+  <button
+    type="button"
+    disabled={securityLoading}
+    onClick={handleStartSecurityRecovery}
+  >
+    {securityLoading
+      ? "Loading..."
+      : "Recover using Security Questions"}
+  </button>
+</div>
 
               <div className="auth-divider">
                 <span>OR CONTINUE WITH</span>
@@ -2393,10 +2573,161 @@ const handleLogout = () => {
               </div>
             </>
           )}
+
+          {/* SECURITY QUESTIONS */}
+          {authMode === "security-questions" && (
+            <>
+              <h2>Security Questions</h2>
+
+              <p className="auth-description">
+                Answer both questions to verify your account.
+              </p>
+
+              <form onSubmit={handleSecurityRecovery}>
+                {securityQuestions.map((question, index) => (
+                  <div key={question.id}>
+                    <p>{question.question}</p>
+
+                    <input
+                      type="text"
+                      value={securityAnswers[index]}
+                      onChange={(e) => {
+                        const updated = [...securityAnswers];
+                        updated[index] = e.target.value;
+                        setSecurityAnswers(updated);
+                      }}
+                      placeholder="Enter your answer"
+                      required
+                    />
+                  </div>
+                ))}
+
+                {authError && (
+                  <p className="auth-error">{authError}</p>
+                )}
+
+                <button type="submit" disabled={securityLoading}>
+                  {securityLoading ? "Verifying..." : "Verify Answers"}
+                </button>
+              </form>
+
+              <div className="auth-switch">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("forgot-email");
+                    setAuthError("");
+                    setResetMessage("");
+                  }}
+                >
+                  ← Back
+                </button>
+              </div>
+            </>
+          )}
+
+          {/* SECURITY PASSWORD RESET */}
+          {authMode === "security-reset" && (
+            <>
+              <h2>Create New Password</h2>
+
+              <p className="auth-description">
+                Security verification successful. Enter your new password.
+              </p>
+
+              <form onSubmit={handleSecurityResetPassword}>
+                <input
+                  type="password"
+                  value={resetPassword}
+                  onChange={(e) => setResetPassword(e.target.value)}
+                  placeholder="New password (minimum 8 characters)"
+                  autoComplete="new-password"
+                  minLength="8"
+                  required
+                />
+
+                <input
+                  type="password"
+                  value={confirmResetPassword}
+                  onChange={(e) =>
+                    setConfirmResetPassword(e.target.value)
+                  }
+                  placeholder="Confirm new password"
+                  autoComplete="new-password"
+                  minLength="8"
+                  required
+                />
+
+                {authError && (
+                  <p className="auth-error">{authError}</p>
+                )}
+
+                {resetMessage && (
+                  <p className="reset-success">{resetMessage}</p>
+                )}
+
+                <button type="submit" disabled={securityLoading}>
+                  {securityLoading ? "Updating..." : "Update Password"}
+                </button>
+              </form>
+            </>
+          )}
+
         </div>
       </div>
     );
   }
+
+  const handleSetupSecurityQuestions = async (e) => {
+    e.preventDefault();
+
+    setSetupSecurityError("");
+    setSetupSecurityMessage("");
+
+    if (setupQuestion1 === setupQuestion2) {
+      setSetupSecurityError("Please select two different questions.");
+      return;
+    }
+
+    setSetupSecurityLoading(true);
+
+    try {
+      const savedToken =
+        localStorage.getItem("learnmate_token") ||
+        sessionStorage.getItem("learnmate_token");
+
+      const response = await fetch(
+        `${API_URL}/auth/security-questions/setup`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${savedToken}`,
+          },
+          body: JSON.stringify({
+            question_1: setupQuestion1,
+            answer_1: setupAnswer1,
+            question_2: setupQuestion2,
+            answer_2: setupAnswer2,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.detail || "Unable to save security questions.");
+      }
+
+      setSetupSecurityMessage("Security questions saved successfully.");
+      setSetupAnswer1("");
+      setSetupAnswer2("");
+    } catch (error) {
+      setSetupSecurityError(error.message);
+    } finally {
+      setSetupSecurityLoading(false);
+    }
+  };
 
   // ======================================
   // MAIN DASHBOARD
@@ -2666,6 +2997,79 @@ const handleLogout = () => {
                     : "🔒 Update Password"}
                 </button>
               </form>
+              <h3>Security Questions</h3>
+
+<p>
+  Set two security questions to recover your account if you forget your password.
+</p>
+
+<form onSubmit={handleSetupSecurityQuestions}>
+
+  <label>First Security Question</label>
+
+  <select
+    value={setupQuestion1}
+    onChange={(e) => setSetupQuestion1(e.target.value)}
+    required
+  >
+    <option value="pet_name">What was the name of your first pet?</option>
+    <option value="favourite_colour">What is your favourite colour?</option>
+    <option value="first_school">What was the name of your first school?</option>
+    <option value="favourite_teacher">Who was your favourite teacher?</option>
+    <option value="birth_city">In which city were you born?</option>
+  </select>
+
+  <label>First Answer</label>
+
+  <input
+    type="text"
+    value={setupAnswer1}
+    onChange={(e) => setSetupAnswer1(e.target.value)}
+    placeholder="Enter your first answer"
+    minLength="2"
+    required
+  />
+
+  <label>Second Security Question</label>
+
+  <select
+    value={setupQuestion2}
+    onChange={(e) => setSetupQuestion2(e.target.value)}
+    required
+  >
+    <option value="pet_name">What was the name of your first pet?</option>
+    <option value="favourite_colour">What is your favourite colour?</option>
+    <option value="first_school">What was the name of your first school?</option>
+    <option value="favourite_teacher">Who was your favourite teacher?</option>
+    <option value="birth_city">In which city were you born?</option>
+  </select>
+
+  <label>Second Answer</label>
+
+  <input
+    type="text"
+    value={setupAnswer2}
+    onChange={(e) => setSetupAnswer2(e.target.value)}
+    placeholder="Enter your second answer"
+    minLength="2"
+    required
+  />
+
+  {setupSecurityError && (
+    <p className="error">{setupSecurityError}</p>
+  )}
+
+  {setupSecurityMessage && (
+    <p className="reset-success">{setupSecurityMessage}</p>
+  )}
+
+  <button type="submit" disabled={setupSecurityLoading}>
+    {setupSecurityLoading
+      ? "Saving..."
+      : "Save Security Questions"}
+  </button>
+
+</form>
             </section>
           )}
 

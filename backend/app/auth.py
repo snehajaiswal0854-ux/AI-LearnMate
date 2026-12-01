@@ -8,9 +8,9 @@ import hashlib
 import hmac
 import smtplib
 
+from email.message import EmailMessage
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
-from email.message import EmailMessage
 
 import jwt
 
@@ -36,16 +36,31 @@ DATABASE = BACKEND_DIR / "learnmate.db"
 JWT_SECRET_KEY = (os.getenv("JWT_SECRET_KEY") or "").strip()
 GOOGLE_CLIENT_ID = (os.getenv("GOOGLE_CLIENT_ID") or "").strip()
 
-SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
-SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
+# Gmail SMTP configuration
+SMTP_HOST = (os.getenv("SMTP_HOST") or "smtp.gmail.com").strip()
+SMTP_PORT = int(os.getenv("SMTP_PORT") or "587")
 SMTP_EMAIL = (os.getenv("SMTP_EMAIL") or "").strip()
-SMTP_PASSWORD = (os.getenv("SMTP_PASSWORD") or "").replace(" ", "")
+SMTP_PASSWORD = (os.getenv("SMTP_PASSWORD") or "").strip()
+
+SMTP_FROM_EMAIL = SMTP_EMAIL
 
 JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7
 
 RESET_CODE_EXPIRE_MINUTES = 10
 MAX_RESET_ATTEMPTS = 5
+RESET_CODE_RESEND_WAIT_SECONDS = 60
+SECURITY_RECOVERY_EXPIRE_MINUTES = 10
+MAX_SECURITY_ATTEMPTS = 5
+SECURITY_LOCKOUT_MINUTES = 15
+
+SECURITY_QUESTIONS = {
+    "pet_name": "What was the name of your first pet?",
+    "favourite_colour": "What is your favourite colour?",
+    "first_school": "What was the name of your first school?",
+    "favourite_teacher": "Who was your favourite teacher?",
+    "birth_city": "In which city were you born?"
+}
 
 router = APIRouter(
     prefix="/auth",
@@ -56,8 +71,9 @@ password_hash = PasswordHash.recommended()
 
 
 print("AI LearnMate ENV file found:", ENV_FILE.exists())
-print("Gmail SMTP email configured:", bool(SMTP_EMAIL))
-print("Gmail SMTP password configured:", bool(SMTP_PASSWORD))
+print("SMTP host configured:", bool(SMTP_HOST))
+print("SMTP email configured:", bool(SMTP_EMAIL))
+print("SMTP password configured:", bool(SMTP_PASSWORD))
 print("JWT secret configured:", bool(JWT_SECRET_KEY))
 
 
@@ -81,7 +97,6 @@ def initialize_auth_database():
     try:
         cursor = connection.cursor()
 
-        # Create users table if it does not exist
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS users (
                 id TEXT PRIMARY KEY,
@@ -93,7 +108,6 @@ def initialize_auth_database():
             )
         """)
 
-        # Safely check existing users table
         cursor.execute("PRAGMA table_info(users)")
 
         user_columns = [
@@ -101,20 +115,17 @@ def initialize_auth_database():
             for column in cursor.fetchall()
         ]
 
-        # Add Google ID column to older databases
         if "google_sub" not in user_columns:
             cursor.execute(
                 "ALTER TABLE users ADD COLUMN google_sub TEXT"
             )
 
-        # Ensure Google account IDs are unique
         cursor.execute("""
             CREATE UNIQUE INDEX IF NOT EXISTS
             idx_users_google_sub
             ON users(google_sub)
         """)
 
-        # Create password reset table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS password_reset_codes (
                 email TEXT PRIMARY KEY,
@@ -125,7 +136,35 @@ def initialize_auth_database():
             )
         """)
 
-        # Add user_id to existing chats table if needed
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS user_security_questions (
+                user_id TEXT PRIMARY KEY,
+                question_1 TEXT NOT NULL,
+                answer_hash_1 TEXT NOT NULL,
+                question_2 TEXT NOT NULL,
+                answer_hash_2 TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                FOREIGN KEY(user_id) REFERENCES users(id)
+            )
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS security_recovery_attempts (
+                email TEXT PRIMARY KEY,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                locked_until TEXT
+            )
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS security_recovery_tokens (
+                email TEXT PRIMARY KEY,
+                token_hash TEXT NOT NULL,
+                expires_at TEXT NOT NULL
+            )
+        """)
+
+
         cursor.execute("PRAGMA table_info(chats)")
 
         columns = [
@@ -178,6 +217,29 @@ class ResetPasswordRequest(BaseModel):
     email: str
     code: str
     new_password: str
+
+class SecuritySetupRequest(BaseModel):
+    question_1: str
+    answer_1: str
+    question_2: str
+    answer_2: str
+
+
+class SecurityAnswer(BaseModel):
+    question_id: str
+    answer: str
+
+
+class SecurityRecoveryRequest(BaseModel):
+    email: str
+    answers: list[SecurityAnswer]
+
+
+class SecurityResetRequest(BaseModel):
+    email: str
+    recovery_token: str
+    new_password: str
+
 
 
 # =====================================================
@@ -286,10 +348,32 @@ def get_current_user(
 
 
 def hash_reset_code(code: str):
-
     return hashlib.sha256(
         code.encode("utf-8")
     ).hexdigest()
+
+
+def normalize_security_answer(answer: str):
+    return " ".join(answer.strip().casefold().split())
+
+
+def hash_security_answer(answer: str):
+    normalized = normalize_security_answer(answer)
+
+    if len(normalized) < 2:
+        raise HTTPException(
+            status_code=400,
+            detail="Security answers must contain at least 2 characters."
+        )
+
+    return password_hash.hash(normalized)
+
+
+def hash_recovery_token(token: str):
+    return hashlib.sha256(
+        token.encode("utf-8")
+    ).hexdigest()
+
 
 
 # =====================================================
@@ -299,21 +383,23 @@ def hash_reset_code(code: str):
 def send_reset_email(email: str, code: str):
 
     if not SMTP_EMAIL or not SMTP_PASSWORD:
-        print("Gmail SMTP configuration missing.", flush=True)
+        print(
+            "SMTP email or password is missing.",
+            flush=True
+        )
 
         raise HTTPException(
             status_code=500,
-            detail="Email service is not configured. Check SMTP_EMAIL and SMTP_PASSWORD."
+            detail="Email service is not configured. Check SMTP_EMAIL and SMTP_PASSWORD in backend/.env."
         )
 
     message = EmailMessage()
 
     message["Subject"] = "AI LearnMate - Password Reset Code"
-    message["From"] = f"AI LearnMate <{SMTP_EMAIL}>"
+    message["From"] = f"AI LearnMate <{SMTP_FROM_EMAIL}>"
     message["To"] = email
 
-    message.set_content(f"""
-Hello,
+    message.set_content(f"""Hello,
 
 We received a request to reset your AI LearnMate password.
 
@@ -321,58 +407,96 @@ Your verification code is:
 
 {code}
 
-This code expires in 10 minutes.
+This code expires in {RESET_CODE_EXPIRE_MINUTES} minutes.
 
-If you did not request a password reset,
-you can ignore this email.
+If you did not request a password reset, you can ignore this email.
 
 AI LearnMate Team
 """)
 
     try:
-        with smtplib.SMTP(
-            SMTP_HOST,
-            SMTP_PORT,
-            timeout=20
-        ) as server:
 
-            server.ehlo()
-            server.starttls()
-            server.ehlo()
+        # Gmail port 465 uses SSL.
+        if SMTP_PORT == 465:
 
-            server.login(
-                SMTP_EMAIL,
-                SMTP_PASSWORD
-            )
+            with smtplib.SMTP_SSL(
+                SMTP_HOST,
+                SMTP_PORT,
+                timeout=25
+            ) as server:
 
-            server.send_message(message)
+                server.ehlo()
+
+                server.login(
+                    SMTP_EMAIL,
+                    SMTP_PASSWORD
+                )
+
+                server.send_message(message)
+
+        # Gmail port 587 uses STARTTLS.
+        else:
+
+            with smtplib.SMTP(
+                SMTP_HOST,
+                SMTP_PORT,
+                timeout=25
+            ) as server:
+
+                server.ehlo()
+                server.starttls()
+                server.ehlo()
+
+                server.login(
+                    SMTP_EMAIL,
+                    SMTP_PASSWORD
+                )
+
+                server.send_message(message)
 
         print(
             "Password reset email sent successfully.",
             flush=True
         )
 
-    except smtplib.SMTPAuthenticationError:
+    except smtplib.SMTPAuthenticationError as error:
+
         print(
-            "Gmail SMTP authentication failed.",
+            "SMTP authentication failed:",
+            getattr(error, "smtp_code", "unknown"),
             flush=True
         )
 
         raise HTTPException(
             status_code=502,
-            detail="Gmail authentication failed. Check your Google App Password."
+            detail="Gmail rejected the email login. Check SMTP_EMAIL and use a Google App Password in SMTP_PASSWORD."
         )
 
-    except (smtplib.SMTPException, OSError) as error:
+    except smtplib.SMTPException as error:
+
         print(
-            "Gmail SMTP sending failed:",
+            "SMTP email sending failed:",
+            str(error),
+            flush=True
+        )
+
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to send verification email. Check your Gmail SMTP settings."
+        )
+
+    except (OSError, TimeoutError) as error:
+
+        print(
+            "SMTP connection failed:",
             type(error).__name__,
+            str(error),
             flush=True
         )
 
         raise HTTPException(
             status_code=502,
-            detail="Unable to send verification email. Please try again later."
+            detail="Could not connect to Gmail. Check your internet connection and SMTP settings."
         )
 
 
@@ -504,15 +628,10 @@ def forgot_password(data: ForgotPasswordRequest):
             detail="Enter a valid email address."
         )
 
-    if not SMTP_EMAIL or not SMTP_PASSWORD:
-        raise HTTPException(
-            status_code=500,
-            detail="Email service is not configured. Check Gmail SMTP settings."
-        )
-
     connection = get_db()
 
     try:
+
         user = connection.execute(
             "SELECT id FROM users WHERE email = ?",
             (email,)
@@ -523,25 +642,45 @@ def forgot_password(data: ForgotPasswordRequest):
                 "message": "If an account exists for this email, a verification code will be sent."
             }
 
+        # Check the resend cooldown.
         existing = connection.execute(
             "SELECT created_at FROM password_reset_codes WHERE email = ?",
             (email,)
         ).fetchone()
 
         if existing:
+
             last_sent = datetime.fromisoformat(
                 existing["created_at"]
             )
+
+            if last_sent.tzinfo is None:
+                last_sent = last_sent.replace(
+                    tzinfo=timezone.utc
+                )
 
             elapsed = (
                 datetime.now(timezone.utc) - last_sent
             ).total_seconds()
 
-            if elapsed < 60:
+            if elapsed < RESET_CODE_RESEND_WAIT_SECONDS:
+
+                wait_seconds = max(
+                    1,
+                    int(RESET_CODE_RESEND_WAIT_SECONDS - elapsed)
+                )
+
                 raise HTTPException(
                     status_code=429,
-                    detail="Please wait 60 seconds before requesting another code."
+                    detail=f"Please wait {wait_seconds} seconds before requesting another code."
                 )
+
+        # Do not create an OTP if SMTP is not configured.
+        if not SMTP_EMAIL or not SMTP_PASSWORD:
+            raise HTTPException(
+                status_code=500,
+                detail="Email service is not configured. Check SMTP_EMAIL and SMTP_PASSWORD in backend/.env."
+            )
 
         code = f"{secrets.randbelow(1000000):06d}"
 
@@ -569,7 +708,31 @@ def forgot_password(data: ForgotPasswordRequest):
     finally:
         connection.close()
 
-    send_reset_email(email, code)
+    # Send email. If sending fails, remove this OTP
+    # so the user can retry without being blocked.
+    try:
+
+        send_reset_email(
+            email,
+            code
+        )
+
+    except HTTPException:
+
+        cleanup_connection = get_db()
+
+        try:
+            cleanup_connection.execute(
+                "DELETE FROM password_reset_codes WHERE email = ?",
+                (email,)
+            )
+
+            cleanup_connection.commit()
+
+        finally:
+            cleanup_connection.close()
+
+        raise
 
     return {
         "message": "If an account exists for this email, a verification code has been sent."
@@ -602,6 +765,7 @@ def reset_password(data: ResetPasswordRequest):
     connection = get_db()
 
     try:
+
         reset_record = connection.execute(
             "SELECT * FROM password_reset_codes WHERE email = ?",
             (email,)
@@ -614,6 +778,7 @@ def reset_password(data: ResetPasswordRequest):
             )
 
         if reset_record["attempts"] >= MAX_RESET_ATTEMPTS:
+
             connection.execute(
                 "DELETE FROM password_reset_codes WHERE email = ?",
                 (email,)
@@ -630,7 +795,13 @@ def reset_password(data: ResetPasswordRequest):
             reset_record["expires_at"]
         )
 
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(
+                tzinfo=timezone.utc
+            )
+
         if datetime.now(timezone.utc) > expires_at:
+
             connection.execute(
                 "DELETE FROM password_reset_codes WHERE email = ?",
                 (email,)
@@ -649,6 +820,7 @@ def reset_password(data: ResetPasswordRequest):
             submitted_hash,
             reset_record["code_hash"]
         ):
+
             connection.execute("""
                 UPDATE password_reset_codes
                 SET attempts = attempts + 1
@@ -704,6 +876,7 @@ def google_login(data: GoogleLoginRequest):
         )
 
     try:
+
         google_user = id_token.verify_oauth2_token(
             data.credential,
             requests.Request(),
@@ -733,12 +906,14 @@ def google_login(data: GoogleLoginRequest):
     connection = get_db()
 
     try:
+
         user = connection.execute(
             "SELECT * FROM users WHERE email = ?",
             (email,)
         ).fetchone()
 
         if user:
+
             if (
                 user["google_sub"]
                 and user["google_sub"] != google_sub
@@ -754,6 +929,7 @@ def google_login(data: GoogleLoginRequest):
             )
 
         else:
+
             user_id = str(uuid.uuid4())
 
             created_at = datetime.now(timezone.utc).isoformat()
@@ -781,6 +957,356 @@ def google_login(data: GoogleLoginRequest):
         connection.close()
 
     return create_auth_response(user)
+# =====================================================
+# SECURITY QUESTION RECOVERY APIs
+# =====================================================
+
+@router.get("/security-questions")
+def get_security_questions():
+    return {
+        "questions": [
+            {"id": key, "question": value}
+            for key, value in SECURITY_QUESTIONS.items()
+        ]
+    }
+
+
+# =====================================================
+# SAVE SECURITY QUESTIONS
+# =====================================================
+
+@router.post("/security-questions/setup")
+def setup_security_questions(
+    data: SecuritySetupRequest,
+    current_user=Depends(get_current_user)
+):
+    if data.question_1 not in SECURITY_QUESTIONS:
+        raise HTTPException(status_code=400, detail="Invalid first question.")
+
+    if data.question_2 not in SECURITY_QUESTIONS:
+        raise HTTPException(status_code=400, detail="Invalid second question.")
+
+    if data.question_1 == data.question_2:
+        raise HTTPException(
+            status_code=400,
+            detail="Please select two different questions."
+        )
+
+    answer_hash_1 = hash_security_answer(data.answer_1)
+    answer_hash_2 = hash_security_answer(data.answer_2)
+
+    connection = get_db()
+
+    try:
+        connection.execute("""
+            INSERT OR REPLACE INTO user_security_questions
+            (user_id, question_1, answer_hash_1,
+             question_2, answer_hash_2, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            current_user["id"],
+            data.question_1,
+            answer_hash_1,
+            data.question_2,
+            answer_hash_2,
+            datetime.now(timezone.utc).isoformat()
+        ))
+
+        connection.commit()
+
+    finally:
+        connection.close()
+
+    return {"message": "Security questions saved successfully."}
+
+
+# =====================================================
+# GET RECOVERY QUESTIONS
+# =====================================================
+
+@router.post("/security-questions/recovery-questions")
+def get_recovery_questions(data: ForgotPasswordRequest):
+
+    email = data.email.strip().lower()
+    connection = get_db()
+
+    try:
+        record = connection.execute("""
+            SELECT s.question_1, s.question_2
+            FROM user_security_questions s
+            JOIN users u ON u.id = s.user_id
+            WHERE u.email = ?
+        """, (email,)).fetchone()
+
+        if not record:
+            raise HTTPException(
+                status_code=404,
+                detail="Security questions are not set up. Please use email verification."
+            )
+
+        return {
+            "questions": [
+                {
+                    "id": record["question_1"],
+                    "question": SECURITY_QUESTIONS[record["question_1"]]
+                },
+                {
+                    "id": record["question_2"],
+                    "question": SECURITY_QUESTIONS[record["question_2"]]
+                }
+            ]
+        }
+
+    finally:
+        connection.close()
+
+
+# =====================================================
+# VERIFY SECURITY ANSWERS
+# =====================================================
+
+@router.post("/security-questions/recover")
+def recover_with_security_questions(data: SecurityRecoveryRequest):
+
+    email = data.email.strip().lower()
+
+    if len(data.answers) != 2:
+        raise HTTPException(
+            status_code=400,
+            detail="Both security answers are required."
+        )
+
+    if data.answers[0].question_id == data.answers[1].question_id:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid security questions."
+        )
+
+    connection = get_db()
+
+    try:
+        now = datetime.now(timezone.utc)
+
+        attempts_record = connection.execute(
+            "SELECT * FROM security_recovery_attempts WHERE email = ?",
+            (email,)
+        ).fetchone()
+
+        if attempts_record and attempts_record["locked_until"]:
+
+            locked_until = datetime.fromisoformat(
+                attempts_record["locked_until"]
+            )
+
+            if locked_until.tzinfo is None:
+                locked_until = locked_until.replace(tzinfo=timezone.utc)
+
+            if now < locked_until:
+                raise HTTPException(
+                    status_code=429,
+                    detail="Too many attempts. Please try again later."
+                )
+
+            connection.execute("""
+                UPDATE security_recovery_attempts
+                SET attempts = 0, locked_until = NULL
+                WHERE email = ?
+            """, (email,))
+
+            connection.commit()
+
+        record = connection.execute("""
+            SELECT s.*
+            FROM user_security_questions s
+            JOIN users u ON u.id = s.user_id
+            WHERE u.email = ?
+        """, (email,)).fetchone()
+
+        if not record:
+            raise HTTPException(
+                status_code=400,
+                detail="Security verification failed."
+            )
+
+        submitted = {
+            answer.question_id: answer.answer
+            for answer in data.answers
+        }
+
+        questions_match = (
+            set(submitted.keys()) ==
+            {record["question_1"], record["question_2"]}
+        )
+
+        answers_match = False
+
+        if questions_match:
+            answers_match = (
+                password_hash.verify(
+                    normalize_security_answer(submitted[record["question_1"]]),
+                    record["answer_hash_1"]
+                )
+                and
+                password_hash.verify(
+                    normalize_security_answer(submitted[record["question_2"]]),
+                    record["answer_hash_2"]
+                )
+            )
+
+        if not answers_match:
+
+            previous_attempts = 0
+
+            if attempts_record:
+                previous_attempts = attempts_record["attempts"]
+
+                if attempts_record["locked_until"]:
+                    previous_attempts = 0
+
+            attempts = previous_attempts + 1
+            locked_until = None
+
+            if attempts >= MAX_SECURITY_ATTEMPTS:
+                locked_until = (
+                    now + timedelta(minutes=SECURITY_LOCKOUT_MINUTES)
+                ).isoformat()
+
+            connection.execute("""
+                INSERT OR REPLACE INTO security_recovery_attempts
+                (email, attempts, locked_until)
+                VALUES (?, ?, ?)
+            """, (email, attempts, locked_until))
+
+            connection.commit()
+
+            raise HTTPException(
+                status_code=400,
+                detail="Incorrect security answers."
+            )
+
+        recovery_token = secrets.token_urlsafe(32)
+
+        expires_at = now + timedelta(
+            minutes=SECURITY_RECOVERY_EXPIRE_MINUTES
+        )
+
+        connection.execute("""
+            INSERT OR REPLACE INTO security_recovery_tokens
+            (email, token_hash, expires_at)
+            VALUES (?, ?, ?)
+        """, (
+            email,
+            hash_recovery_token(recovery_token),
+            expires_at.isoformat()
+        ))
+
+        connection.execute(
+            "DELETE FROM security_recovery_attempts WHERE email = ?",
+            (email,)
+        )
+
+        connection.commit()
+
+        return {
+            "message": "Security verification successful.",
+            "recovery_token": recovery_token
+        }
+
+    finally:
+        connection.close()
+
+
+# =====================================================
+# RESET PASSWORD USING SECURITY QUESTIONS
+# =====================================================
+
+@router.post("/security-questions/reset-password")
+def reset_password_with_security_questions(
+    data: SecurityResetRequest
+):
+
+    email = data.email.strip().lower()
+
+    if len(data.new_password) < 8:
+        raise HTTPException(
+            status_code=400,
+            detail="Password must contain at least 8 characters."
+        )
+
+    connection = get_db()
+
+    try:
+        record = connection.execute(
+            "SELECT * FROM security_recovery_tokens WHERE email = ?",
+            (email,)
+        ).fetchone()
+
+        if not record:
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid or expired recovery session."
+            )
+
+        expires_at = datetime.fromisoformat(record["expires_at"])
+
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+
+        if datetime.now(timezone.utc) > expires_at:
+
+            connection.execute(
+                "DELETE FROM security_recovery_tokens WHERE email = ?",
+                (email,)
+            )
+            connection.commit()
+
+            raise HTTPException(
+                status_code=400,
+                detail="Recovery session expired. Start again."
+            )
+
+        submitted_hash = hash_recovery_token(data.recovery_token)
+
+        if not hmac.compare_digest(
+            submitted_hash,
+            record["token_hash"]
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="Invalid recovery session."
+            )
+
+        hashed_password = password_hash.hash(data.new_password)
+
+        connection.execute("""
+            UPDATE users
+            SET password_hash = ?
+            WHERE email = ?
+        """, (hashed_password, email))
+
+        connection.execute(
+            "DELETE FROM security_recovery_tokens WHERE email = ?",
+            (email,)
+        )
+
+        connection.execute(
+            "DELETE FROM password_reset_codes WHERE email = ?",
+            (email,)
+        )
+
+        connection.execute(
+            "DELETE FROM security_recovery_attempts WHERE email = ?",
+            (email,)
+        )
+
+        connection.commit()
+
+        return {
+            "message": "Password reset successfully. You can now log in."
+        }
+
+    finally:
+        connection.close()
 
 
 # =====================================================
