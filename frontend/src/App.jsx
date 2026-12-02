@@ -20,6 +20,7 @@ function LearningItem({
   roadmapId,
   itemKey,
   initiallyCompleted,
+    onLearningActivity,
   onCompletionChange,
 }) {
   const [question, setQuestion] = useState("");
@@ -67,14 +68,20 @@ function LearningItem({
         throw new Error(data.detail || "Unable to update progress.");
       }
 
-      setCompleted(newCompleted);
-      onCompletionChange?.(itemKey, newCompleted);
-    } catch (err) {
-      alert(err.message || "Unable to save progress.");
-    } finally {
-      setCompletionLoading(false);
-    }
-  };
+     setCompleted(newCompleted);
+
+if (newCompleted) {
+  onLearningActivity?.();
+}
+
+onCompletionChange?.(itemKey, newCompleted);
+
+} catch (err) {
+  alert(err.message || "Unable to save progress.");
+} finally {
+  setCompletionLoading(false);
+}
+};
 
   const handleStartLesson = async () => {
     if (lesson) {
@@ -267,62 +274,73 @@ ${studentQuestion}
             <p className="lesson-loading">
               ✨ Your AI teacher is preparing your lesson...
             </p>
-          ) : (
-            lesson && (
+          ) : lesson ? (
+            <>
               <div className="markdown-answer lesson-content">
                 <ReactMarkdown
-  remarkPlugins={[remarkMath]}
-  rehypePlugins={[rehypeKatex]}
->
-  {lesson}
-</ReactMarkdown>
+                  remarkPlugins={[remarkMath]}
+                  rehypePlugins={[rehypeKatex]}
+                >
+                  {lesson}
+                </ReactMarkdown>
               </div>
-            )
-          )}
+
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => {
+                  onLearningActivity?.();
+                  alert("🎉 Great work! Your learning streak has been updated.");
+                }}
+              >
+                ✓ Mark Lesson Complete
+              </button>
+            </>
+          ) : null}
+
+          <div className="personal-tutor">
+            <h4>🤖 Personal AI Tutor</h4>
+            <p>
+              Have a doubt about this topic? Ask your AI tutor and get a
+              simple explanation.
+            </p>
+
+            <form onSubmit={handleAsk} className="learning-question-form">
+              <textarea
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                placeholder={`💬 Ask anything about ${item}...`}
+                rows="2"
+                required
+              />
+
+              <button type="submit" disabled={loading || !question.trim()}>
+                {loading ? "AI is explaining..." : "✨ Ask My Tutor"}
+              </button>
+            </form>
+
+            {error && <p className="error">{error}</p>}
+
+            {conversation.map((message, index) => (
+              <div className="learning-message" key={index}>
+                <strong>{message.role}</strong>
+                <div className="markdown-answer">
+                  <ReactMarkdown
+                    remarkPlugins={[remarkMath]}
+                    rehypePlugins={[rehypeKatex]}
+                  >
+                    {message.content}
+                  </ReactMarkdown>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
-
-      <div className="personal-tutor">
-        <h4>🤖 Personal AI Tutor</h4>
-        <p>
-          Have a doubt about this topic? Ask your AI tutor and get a
-          simple explanation.
-        </p>
-
-        <form onSubmit={handleAsk} className="learning-question-form">
-          <textarea
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            placeholder={`💬 Ask anything about ${item}...`}
-            rows="2"
-            required
-          />
-
-          <button type="submit" disabled={loading || !question.trim()}>
-            {loading ? "AI is explaining..." : "✨ Ask My Tutor"}
-          </button>
-        </form>
-
-        {error && <p className="error">{error}</p>}
-
-        {conversation.map((message, index) => (
-          <div className="learning-message" key={index}>
-            <strong>{message.role}</strong>
-            <div className="markdown-answer">
-              <ReactMarkdown
-  remarkPlugins={[remarkMath]}
-  rehypePlugins={[rehypeKatex]}
->
-  {message.content}
-</ReactMarkdown>
-            </div>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }
-
+ 
 // ======================================
 // ROADMAP STEP HELPER
 // ======================================
@@ -372,7 +390,17 @@ function getRoadmapSteps(roadmap) {
 // MAIN APP
 // ======================================
 
-function App() {
+  function App() {
+
+  const currentHour = new Date().getHours();
+
+  const greeting =
+    currentHour < 12
+      ? "Good morning"
+      : currentHour < 17
+      ? "Good afternoon"
+      : "Good evening";
+
   const [status, setStatus] = useState("Checking...");
 
   // Sidebar navigation
@@ -394,11 +422,12 @@ function App() {
 
   const [user, setUser] = useState(null);
   const [authMode, setAuthMode] = useState("login");
-const [securityQuestions, setSecurityQuestions] = useState([]);
-const [setupQuestion1, setSetupQuestion1] = useState("pet_name");
-const [setupQuestion2, setSetupQuestion2] = useState("favourite_colour");
-const [setupAnswer1, setSetupAnswer1] = useState("");
-const [setupAnswer2, setSetupAnswer2] = useState("");
+  const [securityQuestions, setSecurityQuestions] = useState([]);
+  const [setupQuestion1, setSetupQuestion1] = useState("pet_name");
+  const [setupQuestion2, setSetupQuestion2] = useState("favourite_colour");
+
+  const [setupAnswer2, setSetupAnswer2] = useState("");
+  const [setupAnswer1, setSetupAnswer1] = useState("");
 const [setupSecurityLoading, setSetupSecurityLoading] = useState(false);
 const [setupSecurityError, setSetupSecurityError] = useState("");
 const [setupSecurityMessage, setSetupSecurityMessage] = useState("");
@@ -416,6 +445,7 @@ const [securityQuestionIds, setSecurityQuestionIds] = useState([]);
 
   // Login password visibility
   const [showAuthPassword, setShowAuthPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
 
   // ======================================
   // UPDATE PASSWORD SETTINGS
@@ -512,17 +542,142 @@ const [securityQuestionIds, setSecurityQuestionIds] = useState([]);
   const [progressData, setProgressData] = useState(null);
   const [progressLoading, setProgressLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
+  // Learning streak
+const [streakData, setStreakData] = useState({
+  currentStreak: 0,
+  totalActiveDays: 0,
+  weeklyActivity: [0, 0, 0, 0, 0, 0, 0],
+});
 
   const authHeaders = () => ({
     "Content-Type": "application/json",
     Authorization: `Bearer ${token}`,
   });
+  // Record a successful learning activity
+const getLearningDateKey = (date = new Date()) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
 
+  return `${year}-${month}-${day}`;
+};
+
+const calculateStreak = (savedDays) => {
+  const activeDates = new Set(savedDays);
+  const today = new Date();
+
+  const weeklyActivity = [];
+
+  for (let i = 6; i >= 0; i--) {
+    const date = new Date(today);
+    date.setDate(date.getDate() - i);
+
+    weeklyActivity.push(
+      activeDates.has(getLearningDateKey(date)) ? 1 : 0
+    );
+  }
+
+  let currentStreak = 0;
+  const checkDate = new Date(today);
+
+  if (!activeDates.has(getLearningDateKey(today))) {
+    checkDate.setDate(checkDate.getDate() - 1);
+  }
+
+  while (activeDates.has(getLearningDateKey(checkDate))) {
+    currentStreak++;
+    checkDate.setDate(checkDate.getDate() - 1);
+  }
+
+  return {
+    currentStreak,
+    totalActiveDays: savedDays.length,
+    weeklyActivity,
+  };
+};
+
+const recordLearningActivity = () => {
+  const userKey = user?.id || user?.email;
+
+  if (!userKey) return;
+
+  const storageKey = `learnmate_activity_${userKey}`;
+
+  let savedDays = [];
+
+  try {
+    const stored = JSON.parse(
+      localStorage.getItem(storageKey) || "[]"
+    );
+
+    if (Array.isArray(stored)) {
+      savedDays = stored.filter(
+        (day) => typeof day === "string"
+      );
+    }
+  } catch {
+    savedDays = [];
+  }
+
+  const today = getLearningDateKey();
+
+  if (!savedDays.includes(today)) {
+    savedDays.push(today);
+  }
+
+  savedDays = [...new Set(savedDays)].sort();
+
+  try {
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify(savedDays)
+    );
+  } catch (error) {
+    console.error("Unable to save streak:", error);
+  }
+
+  setStreakData(calculateStreak(savedDays));
+};
+
+useEffect(() => {
+  const userKey = user?.id || user?.email;
+
+  if (!userKey) {
+    setStreakData({
+      currentStreak: 0,
+      totalActiveDays: 0,
+      weeklyActivity: [0, 0, 0, 0, 0, 0, 0],
+    });
+    return;
+  }
+
+  const storageKey = `learnmate_activity_${userKey}`;
+
+  try {
+    const stored = JSON.parse(
+      localStorage.getItem(storageKey) || "[]"
+    );
+
+    const savedDays = Array.isArray(stored)
+      ? [...new Set(
+          stored.filter((day) => typeof day === "string")
+        )].sort()
+      : [];
+
+    setStreakData(calculateStreak(savedDays));
+  } catch {
+    setStreakData({
+      currentStreak: 0,
+      totalActiveDays: 0,
+      weeklyActivity: [0, 0, 0, 0, 0, 0, 0],
+    });
+  }
+}, [user?.id, user?.email]);
   // ======================================
   // UPDATE PASSWORD HANDLER
   // ======================================
 
-  
+
 const handleChangePassword = async (e) => {
   e.preventDefault();
 
@@ -998,7 +1153,7 @@ const handleChangePassword = async (e) => {
 
       if (recognitionRef.current === recognition) {
         recognitionRef.current = null;
-      }
+              }
     };
 
     recognitionRef.current = recognition;
@@ -1078,10 +1233,7 @@ const handleChangePassword = async (e) => {
 
         const data = await response.json();
 
-        // Migrate any older sessionStorage token to localStorage.
-        localStorage.setItem("learnmate_token", savedToken);
-        sessionStorage.removeItem("learnmate_token");
-
+        
         setUser(data.user);
         setToken(savedToken);
       } catch {
@@ -1368,10 +1520,14 @@ const handleSecurityResetPassword = async (e) => {
         throw new Error("The server did not return an access token.");
       }
 
-      // Save the login session persistently.
-      // Never save the actual password in localStorage.
-      localStorage.setItem("learnmate_token", data.access_token);
-      sessionStorage.removeItem("learnmate_token");
+      // Save login session based on Remember Me
+if (rememberMe) {
+  localStorage.setItem("learnmate_token", data.access_token);
+  sessionStorage.removeItem("learnmate_token");
+} else {
+  sessionStorage.setItem("learnmate_token", data.access_token);
+  localStorage.removeItem("learnmate_token");
+}
 
       setToken(data.access_token);
       setUser(data.user || null);
@@ -1598,8 +1754,7 @@ const handleLogout = () => {
       setAnswer("");
       setSelectedImage(null);
       setImageError("");
-
-      navigateToPage("doubt");
+            navigateToPage("doubt");
     } catch (error) {
       setChatError(error.message);
     }
@@ -1761,11 +1916,12 @@ const handleLogout = () => {
         throw new Error(data.detail || "Unable to get an answer.");
       }
 
-      const aiAnswer = data.answer || "No answer received.";
+     const aiAnswer = data.answer || "No answer received.";
 
-      setAnswer(aiAnswer);
+setAnswer(aiAnswer);
+recordLearningActivity();
 
-      setChatMessages((previous) => [
+setChatMessages((previous) => [
         ...previous,
         {
           role: "user",
@@ -2020,6 +2176,7 @@ const handleLogout = () => {
     }
 
     setQuizFinished(true);
+    recordLearningActivity();
 
     if (!quizId || quizSaving) return;
 
@@ -2160,7 +2317,7 @@ const handleLogout = () => {
         )
       : 0;
 
-  
+
 
   // ======================================
   // AUTHENTICATION LOADING SCREEN
@@ -2198,8 +2355,7 @@ const handleLogout = () => {
               <p className="auth-description">
                 Sign in to continue your learning journey.
               </p>
-
-              <form onSubmit={handleAuthentication}>
+                            <form onSubmit={handleAuthentication}>
                 <input
                   type="email"
                   value={authEmail}
@@ -2208,6 +2364,17 @@ const handleLogout = () => {
                   autoComplete="username"
                   required
                 />
+                <div className="remember-me">
+  <label>
+    <input
+      type="checkbox"
+      name="rememberMe"
+      checked={rememberMe}
+      onChange={(e) => setRememberMe(e.target.checked)}
+    />
+    Remember me
+  </label>
+</div>
 
                 <div className="password-field">
                   <input
@@ -2356,7 +2523,6 @@ const handleLogout = () => {
                 />
               </div>
 
-
               <div className="auth-switch">
                 Already have an account?{" "}
                 <button
@@ -2434,7 +2600,6 @@ const handleLogout = () => {
                   width="100%"
                 />
               </div>
-
 
               <div className="auth-switch">
                 <button
@@ -2677,7 +2842,6 @@ const handleLogout = () => {
       </div>
     );
   }
-
   const handleSetupSecurityQuestions = async (e) => {
     e.preventDefault();
 
@@ -2695,7 +2859,6 @@ const handleLogout = () => {
       const savedToken =
         localStorage.getItem("learnmate_token") ||
         sessionStorage.getItem("learnmate_token");
-
       const response = await fetch(
         `${API_URL}/auth/security-questions/setup`,
         {
@@ -2758,15 +2921,25 @@ const handleLogout = () => {
         }`}
       >
         <aside className="app-sidebar">
+          <div className="sidebar-brand">
+            <div className="sidebar-brand-icon">A</div>
+            <div>
+              <strong>AI LearnMate</strong>
+              <small>SMART LEARNING PLATFORM</small>
+            </div>
+          </div>
+
           <button
             type="button"
             className="sidebar-item new-chat-button"
             onClick={handleNewChat}
           >
-            ➕ <span>New Chat</span>
+            + <span>New Chat</span>
           </button>
 
-          <div className="sidebar-divider"></div>
+          <div className="sidebar-divider" />
+
+          <p className="sidebar-section-label">WORKSPACE</p>
 
           <button
             type="button"
@@ -2777,7 +2950,7 @@ const handleLogout = () => {
                 : "sidebar-item"
             }
           >
-            🏠 <span>Home</span>
+            ⌂ <span>Home</span>
           </button>
 
           <button
@@ -2789,155 +2962,113 @@ const handleLogout = () => {
                 : "sidebar-item"
             }
           >
-            📊 <span>Dashboard</span>
+            ▦ <span>Dashboard</span>
           </button>
+
+          <p className="sidebar-section-label">LEARNING TOOLS</p>
 
           <button
             type="button"
             onClick={() => navigateToPage("quiz")}
-            className={
-              activePage === "quiz"
-                ? "sidebar-item active"
-                : "sidebar-item"
-            }
+                className={activePage === "quiz" ? "sidebar-item active" : "sidebar-item"}>
+    ◈ <span>Quiz Generator</span>
+  </button>
+
+  <button type="button" onClick={() => navigateToPage("quiz-history")}
+    className={activePage === "quiz-history" ? "sidebar-item active" : "sidebar-item"}>
+    ▤ <span>Quiz History</span>
+  </button>
+
+  <button type="button" onClick={() => navigateToPage("roadmap")}
+    className={activePage === "roadmap" ? "sidebar-item active" : "sidebar-item"}>
+    ⌁ <span>Learning Roadmap</span>
+  </button>
+
+  <button type="button" onClick={() => navigateToPage("roadmap-history")}
+    className={activePage === "roadmap-history" ? "sidebar-item active" : "sidebar-item"}>
+    ▧ <span>Roadmap History</span>
+  </button>
+
+  <button type="button" onClick={() => navigateToPage("doubt")}
+    className={activePage === "doubt" ? "sidebar-item active" : "sidebar-item"}>
+    ◎ <span>AI Doubt Solver</span>
+  </button>
+
+  <button type="button" onClick={() => navigateToPage("progress")}
+    className={activePage === "progress" ? "sidebar-item active" : "sidebar-item"}>
+    ↗ <span>My Progress</span>
+  </button>
+
+  <div className="sidebar-divider" />
+
+  <p className="sidebar-section-label">YOUR ACTIVITY</p>
+  <h3 className="sidebar-history-heading">Recent Chats</h3>
+
+  <div className="sidebar-chat-history">
+    {chats.length === 0 ? (
+      <p className="sidebar-empty">No conversations yet.</p>
+    ) : (
+      chats.map((chat) => (
+        <div className="sidebar-chat-item" key={chat.id}>
+          <button
+            type="button"
+            className={currentChatId === chat.id ? "sidebar-chat-link active" : "sidebar-chat-link"}
+            onClick={() => handleOpenChat(chat.id)}
+            title={chat.title}
           >
-            📝 <span>Quiz Generator</span>
+            💬 <span>{chat.title || "New Chat"}</span>
           </button>
 
           <button
             type="button"
-            onClick={() => navigateToPage("quiz-history")}
-            className={
-              activePage === "quiz-history"
-                ? "sidebar-item active"
-                : "sidebar-item"
-            }
+            className="sidebar-chat-delete"
+            onClick={() => handleDeleteChat(chat.id)}
+            title="Delete conversation"
           >
-            📚 <span>Quiz History</span>
+            🗑️
           </button>
+        </div>
+      ))
+    )}
+  </div>
 
-          <button
-            type="button"
-            onClick={() => navigateToPage("roadmap")}
-            className={
-              activePage === "roadmap"
-                ? "sidebar-item active"
-                : "sidebar-item"
-            }
-          >
-            🗺️ <span>Learning Roadmap</span>
-          </button>
+  <button
+    type="button"
+    className="sidebar-clear-history"
+    onClick={handleClearAllChats}
+    disabled={!chats.length}
+  >
+    ⌫ <span>Clear All History</span>
+  </button>
 
-          <button
-            type="button"
-            onClick={() => navigateToPage("roadmap-history")}
-            className={
-              activePage === "roadmap-history"
-                ? "sidebar-item active"
-                : "sidebar-item"
-            }
-          >
-            🗂️ <span>Roadmap History</span>
-          </button>
+  <div className="sidebar-divider" />
 
-          <button
-            type="button"
-            onClick={() => navigateToPage("doubt")}
-            className={
-              activePage === "doubt"
-                ? "sidebar-item active"
-                : "sidebar-item"
-            }
-          >
-            🤖 <span>AI Doubt Solver</span>
-          </button>
+  <button type="button"
+    onClick={() => {
+      setChangePasswordMessage("");
+      setChangePasswordError("");
+      navigateToPage("settings");
+    }}
+    className={activePage === "settings" ? "sidebar-item active" : "sidebar-item"}>
+    ⚙ <span>Settings</span>
+  </button>
 
-          <button
-            type="button"
-            onClick={() => navigateToPage("progress")}
-            className={
-              activePage === "progress"
-                ? "sidebar-item active"
-                : "sidebar-item"
-            }
-          >
-            📈 <span>Progress</span>
-          </button>
-
-          {/* SETTINGS */}
-          <button
-            type="button"
-            onClick={() => {
-              setChangePasswordMessage("");
-              setChangePasswordError("");
-              navigateToPage("settings");
-            }}
-            className={
-              activePage === "settings"
-                ? "sidebar-item active"
-                : "sidebar-item"
-            }
-          >
-            ⚙️ <span>Settings</span>
-          </button>
-
-          <div className="sidebar-divider"></div>
-
-          <h3 className="sidebar-history-heading">Recent Chats</h3>
-
-          <div className="sidebar-chat-history">
-            {chats.length === 0 ? (
-              <p className="sidebar-empty">No conversations yet.</p>
-            ) : (
-              chats.map((chat) => (
-                <div className="sidebar-chat-item" key={chat.id}>
-                  <button
-                    type="button"
-                    className={
-                      currentChatId === chat.id
-                        ? "sidebar-chat-link active"
-                        : "sidebar-chat-link"
-                    }
-                    onClick={() => handleOpenChat(chat.id)}
-                    title={chat.title}
-                  >
-                    💬 <span>{chat.title || "New Chat"}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    className="sidebar-chat-delete"
-                    onClick={() => handleDeleteChat(chat.id)}
-                    title="Delete conversation"
-                  >
-                    🗑️
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
-
-          <button
-            type="button"
-            className="sidebar-clear-history"
-            onClick={handleClearAllChats}
-            disabled={!chats.length}
-          >
-            🗑️ <span>Clear All History</span>
-          </button>
-
-          <div className="sidebar-user">
-            <strong>{user?.name}</strong>
-            <span>{user?.email}</span>
-
-            <button type="button" onClick={handleLogout}>
-              Sign Out
-            </button>
-          </div>
-        </aside>
-
+  <div className="sidebar-user">
+    <div className="sidebar-user-avatar">
+      {user?.name?.charAt(0)?.toUpperCase() || "U"}
+    </div>
+    <div className="sidebar-user-info">
+      <strong>{user?.name}</strong>
+      <span>{user?.email}</span>
+    </div>
+    <button type="button" onClick={handleLogout}>
+      Sign Out
+    </button>
+  </div>
+</aside>
         <main className="main app-main">
           {/* SETTINGS PAGE */}
+
           {activePage === "settings" && (
             <section className="card">
               <h2>⚙️ Account Settings</h2>
@@ -3075,75 +3206,448 @@ const handleLogout = () => {
 
           {/* HOME PAGE */}
           {activePage === "home" && (
-            <>
-              <section className="hero">
-                <h2>Learn Smarter with AI</h2>
-
-                <p>
-                  Your personal AI learning companion. Ask doubts, practice
-                  quizzes, and create personalized learning roadmaps.
-                </p>
-
-                <div className="status">
-                  Backend Status: <strong>{status}</strong>
-                </div>
-              </section>
-
-              <section className="cards">
-                <div
-                  className="card"
-                  role="button"
-                  tabIndex={0}
-                  style={{ cursor: "pointer" }}
-                  onClick={() => navigateToPage("doubt")}
-                  onKeyDown={(e) => handleCardKeyDown(e, "doubt")}
-                >
-                  <h3>🤖 AI Doubt Solver</h3>
-                  <p>Get simple and detailed explanations for your doubts.</p>
-                </div>
-
-                <div
-                  className="card"
-                  role="button"
-                  tabIndex={0}
-                  style={{ cursor: "pointer" }}
-                  onClick={() => navigateToPage("quiz")}
-                  onKeyDown={(e) => handleCardKeyDown(e, "quiz")}
-                >
-                  <h3>🎯 Quiz Generator</h3>
-                  <p>Test your knowledge with exciting AI-generated quizzes.</p>
-                </div>
-
-                <div
-                  className="card"
-                  role="button"
-                  tabIndex={0}
-                  style={{ cursor: "pointer" }}
-                  onClick={() => navigateToPage("roadmap")}
-                  onKeyDown={(e) => handleCardKeyDown(e, "roadmap")}
-                >
-                  <h3>🗺️ Learning Roadmap</h3>
-                  <p>Create a personalized step-by-step learning plan.</p>
-                </div>
-
-                <div
-                  className="card"
-                  role="button"
-                  tabIndex={0}
-                  style={{ cursor: "pointer" }}
-                  onClick={() => navigateToPage("interactive-learning")}
-                  onKeyDown={(e) =>
-                    handleCardKeyDown(e, "interactive-learning")
-                  }
-                >
-                  <h3>🎮 Interactive Learning</h3>
+            <section className="home-dashboard">
+              <section className="home-hero">
+                <div className="home-hero-copy">
+                  <span className="home-eyebrow">YOUR PERSONAL LEARNING SPACE</span>
+                  <h2>{greeting}, {user?.name?.split(" ")[0] || "there"}.</h2>
                   <p>
-                    Learn with fun facts, challenges, practical examples,
-                    and your own AI tutor.
+                    Build consistent study habits, understand difficult topics,
+                    and make measurable progress with AI-LearnMate.
                   </p>
+                  <div className="home-hero-actions">
+                    <button
+                      type="button"
+                      className="primary-action"
+                      onClick={() => navigateToPage("doubt")}
+                    >
+                      Start learning <span aria-hidden="true">→</span>
+                    </button>
+                    <span
+                      className={`connection-pill ${
+                        status === "Connected" ? "is-online" : "is-offline"
+                      }`}
+                    >
+                      <span className="connection-dot" /> Backend {status}
+                    </span>
+                  </div>
+                </div>
+                <div className="home-hero-art" aria-hidden="true">
+                  <div className="hero-orbit hero-orbit-one" />
+                  <div className="hero-orbit hero-orbit-two" />
+                  <div className="hero-symbol">A</div>
+                  <span className="hero-art-label">LEARN · PRACTICE · GROW</span>
                 </div>
               </section>
-            </>
+              
+<section className="home-stats-grid" aria-label="Learning statistics">
+
+  <article
+    className="home-stat-card stat-violet"
+    role="button"
+    tabIndex={0}
+    onClick={() => navigateToPage("quiz-history")}
+    onKeyDown={(e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        navigateToPage("quiz-history");
+      }
+    }}
+  >
+    <span className="stat-icon" aria-hidden="true">▦</span>
+    <div>
+      <p>Total quizzes</p>
+      <strong>{progressData?.total_quizzes ?? quizHistory.length}</strong>
+    </div>
+    <span className="stat-caption">Completed assessments</span>
+  </article>
+
+  <article
+    className="home-stat-card stat-blue"
+    role="button"
+    tabIndex={0}
+    onClick={() => navigateToPage("progress")}
+    onKeyDown={(e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        navigateToPage("progress");
+      }
+    }}
+  >
+    <span className="stat-icon" aria-hidden="true">≡</span>
+    <div>
+      <p>Questions answered</p>
+      <strong>{progressData?.total_questions ?? "—"}</strong>
+    </div>
+    <span className="stat-caption">Across your quizzes</span>
+  </article>
+
+  <article
+    className="home-stat-card stat-green"
+    role="button"
+    tabIndex={0}
+    onClick={() => navigateToPage("progress")}
+    onKeyDown={(e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        navigateToPage("progress");
+      }
+    }}
+  >
+    <span className="stat-icon" aria-hidden="true">↗</span>
+    <div>
+      <p>Quiz accuracy</p>
+      <strong>
+        {progressData?.accuracy != null
+          ? `${progressData.accuracy}%`
+          : "—"}
+      </strong>
+    </div>
+    <span className="stat-caption">Based on saved results</span>
+  </article>
+
+  <article
+    className="home-stat-card stat-amber"
+    role="button"
+    tabIndex={0}
+    onClick={() => navigateToPage("roadmap-history")}
+    onKeyDown={(e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        navigateToPage("roadmap-history");
+      }
+    }}
+  >
+    <span className="stat-icon" aria-hidden="true">◇</span>
+    <div>
+      <p>Saved roadmaps</p>
+      <strong>{roadmapHistory.length}</strong>
+    </div>
+    <span className="stat-caption">Personal learning paths</span>
+  </article>
+
+</section>
+{/* ======================================
+    LEARNING STREAK AND WEEKLY PROGRESS
+====================================== */}
+
+<section className="learning-streak-panel">
+
+  <div className="streak-panel-header">
+    <div>
+      <span className="streak-eyebrow">YOUR CONSISTENCY</span>
+      <h3>🔥 Your Learning Streak</h3>
+      <p>Every small step takes you closer to your goals.</p>
+    </div>
+
+    <div className="streak-flame">🔥</div>
+  </div>
+
+  <div className="streak-metrics">
+
+    <div className="streak-metric-card">
+      <span className="streak-metric-icon">🔥</span>
+      <strong>{streakData.currentStreak}</strong>
+      <span>Day streak</span>
+      <small>
+        {streakData.currentStreak === 0
+          ? "Start your streak today!"
+          : "Keep your momentum!"}
+      </small>
+    </div>
+
+    <div className="streak-metric-card">
+      <span className="streak-metric-icon">📅</span>
+      <strong>{streakData.totalActiveDays}</strong>
+      <span>Total active days</span>
+      <small>Your learning journey</small>
+    </div>
+
+  </div>
+
+  <div className="streak-weekly-section">
+
+    <div className="streak-weekly-heading">
+      <div>
+        <h4>Your weekly activity</h4>
+        <p>Your learning activity over the last 7 days.</p>
+      </div>
+
+      <span className="streak-weekly-badge">
+        {streakData.weeklyActivity.filter(Boolean).length}/7 days
+      </span>
+    </div>
+
+    <div className="streak-chart">
+
+      {streakData.weeklyActivity.map((active, index) => {
+        const date = new Date();
+        date.setDate(date.getDate() - (6 - index));
+
+        const dayName = date.toLocaleDateString("en-US", {
+          weekday: "short",
+        });
+
+        return (
+          <div className="streak-chart-day" key={index}>
+
+            <div className="streak-chart-track">
+              <div
+                className={
+                  active
+                    ? "streak-chart-bar active"
+                    : "streak-chart-bar"
+                }
+                style={{
+                  height: active ? "100%" : "12%",
+                }}
+              />
+            </div>
+
+            <span>{dayName}</span>
+            <small>{active ? "✓" : "—"}</small>
+
+          </div>
+        );
+      })}
+
+    </div>
+  </div>
+
+  <div className="streak-encouragement">
+    ✨ Consistency matters more than perfection. Keep learning!
+  </div>
+
+</section>
+
+              <div className="home-content-grid">
+                <section className="home-panel study-flow-panel">
+                  <div className="home-panel-heading">
+                    <div>
+                      <span className="panel-kicker">A CLEAR WAY FORWARD</span>
+                      <h3>Your study flow</h3>
+                      <p>Use these tools to structure your next study session.</p>
+                    </div>
+                    <span className="panel-heading-mark" aria-hidden="true">01</span>
+                  </div>
+
+                  <div className="study-flow-list">
+                    <button
+                      type="button"
+                      className="study-flow-item"
+                      onClick={() => navigateToPage("roadmap")}
+                    >
+                      <span className="flow-number">01</span>
+                      <span className="flow-copy">
+                        <strong>Set a learning goal</strong>
+                        <small>Create a roadmap for a subject you want to master.</small>
+                      </span>
+                      <span className="flow-arrow" aria-hidden="true">→</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="study-flow-item"
+                      onClick={() => navigateToPage("quiz")}
+                    >
+                      <span className="flow-number">02</span>
+                      <span className="flow-copy">
+                        <strong>Practice what you learn</strong>
+                        <small>Generate a quiz and check your understanding.</small>
+                      </span>
+                      <span className="flow-arrow" aria-hidden="true">→</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="study-flow-item"
+                      onClick={() => navigateToPage("doubt")}
+                    >
+                      <span className="flow-number">03</span>
+                      <span className="flow-copy">
+                        <strong>Resolve your doubts</strong>
+                        <small>Ask the AI tutor for a clear, step-by-step explanation.</small>
+                      </span>
+                      <span className="flow-arrow" aria-hidden="true">→</span>
+                    </button>
+                  </div>
+                </section>
+
+                <section className="home-panel continue-panel">
+                  <div className="home-panel-heading compact-heading">
+                    <div>
+                      <span className="panel-kicker">PICK UP WHERE YOU LEFT OFF</span>
+                      <h3>Continue learning</h3>
+                    </div>
+                    <span className="continue-icon" aria-hidden="true">▶</span>
+                  </div>
+
+                  <div className="continue-course-art" aria-hidden="true">
+                    <div className="course-art-core">AI</div>
+                    <span className="course-art-ring ring-a" />
+                    <span className="course-art-ring ring-b" />
+                  </div>
+
+                  <h4>
+                    {roadmap?.title || roadmapHistory[0]?.topic || "Create your first learning roadmap"}
+                  </h4>
+                  <p className="continue-description">
+                    {activeRoadmapStep?.item ||
+                      (roadmap
+                        ? "Your roadmap is ready. Continue with the next learning step."
+                        : "Build a guided learning path and return to it whenever you need.")}
+                  </p>
+                  <div className="continue-progress-track">
+                    <span
+                      style={{
+                        width: `${roadmap ? roadmapProgress : (progressData?.roadmap_progress || 0)}%`,
+                      }}
+                    />
+                  </div>
+                  <div className="continue-progress-meta">
+                    <span>Roadmap progress</span>
+                    <strong>
+                      {roadmap
+                        ? roadmapProgress
+                        : (progressData?.roadmap_progress || 0)}%
+                    </strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="secondary-action continue-button"
+                    onClick={() => {
+                      if (roadmap) {
+                        navigateToPage("interactive-learning");
+                      } else if (roadmapHistory[0]) {
+                        resumeRoadmap(roadmapHistory[0]);
+                      } else {
+                        navigateToPage("roadmap");
+                      }
+                    }}
+                  >
+                    {roadmap
+                      ? "Resume roadmap"
+                      : roadmapHistory[0]
+                      ? "Resume saved roadmap"
+                      : "Create a roadmap"}
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </section>
+              </div>
+
+              <div className="home-bottom-grid">
+                <section className="home-panel quick-actions-panel">
+                  <div className="home-panel-heading">
+                    <div>
+                      <span className="panel-kicker">YOUR WORKSPACE</span>
+                      <h3>Quick actions</h3>
+                    </div>
+                  </div>
+                  <div className="quick-actions-grid">
+                    <button type="button" className="quick-action" onClick={() => navigateToPage("doubt")}>
+                      <span className="quick-action-icon icon-violet">◎</span>
+                      <span><strong>Ask AI Tutor</strong><small>Understand a topic</small></span>
+                      <span className="quick-action-arrow">↗</span>
+                    </button>
+                    <button type="button" className="quick-action" onClick={() => navigateToPage("quiz")}>
+                      <span className="quick-action-icon icon-blue">▤</span>
+                      <span><strong>Create a quiz</strong><small>Test your knowledge</small></span>
+                      <span className="quick-action-arrow">↗</span>
+                    </button>
+                    <button type="button" className="quick-action" onClick={() => navigateToPage("roadmap")}>
+                      <span className="quick-action-icon icon-green">⌁</span>
+                      <span><strong>Build a roadmap</strong><small>Plan your learning</small></span>
+                      <span className="quick-action-arrow">↗</span>
+                    </button>
+                    <button type="button" className="quick-action" onClick={() => navigateToPage("progress")}>
+                      <span className="quick-action-icon icon-amber">↗</span>
+                      <span><strong>View progress</strong><small>Review performance</small></span>
+                      <span className="quick-action-arrow">↗</span>
+                    </button>
+                  </div>
+                </section>
+
+                <section className="home-panel recent-quizzes-panel">
+                  <div className="home-panel-heading">
+                    <div>
+                      <span className="panel-kicker">RECENT PERFORMANCE</span>
+                      <h3>Recent quiz activity</h3>
+                    </div>
+                    <button
+                      type="button"
+                      className="text-action"
+                      onClick={() => navigateToPage("quiz-history")}
+                    >
+                      View history →
+                    </button>
+                  </div>
+
+                  {quizHistory.length > 0 ? (
+                    <div className="recent-quiz-list">
+                      {quizHistory.slice(0, 3).map((record, index) => {
+                        const total = Number(record.total_questions) || 0;
+                        const earned = Number(record.score) || 0;
+                        const percentage = total > 0
+                          ? Math.round((earned / total) * 100)
+                          : 0;
+
+                        return (
+                          <div className="recent-quiz-row" key={record.id || index}>
+                            <div className="recent-quiz-copy">
+                              <strong>{record.topic || "Practice quiz"}</strong>
+                              <small>{earned} of {total} correct</small>
+                            </div>
+                            <div className="recent-quiz-result">
+                              <div className="mini-progress-track">
+                                <span style={{ width: `${percentage}%` }} />
+                              </div>
+                              <strong>{percentage}%</strong>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="empty-activity-state">
+                      <span className="empty-state-mark" aria-hidden="true">▤</span>
+                      <p>Your quiz results will appear here after your first practice test.</p>
+                      <button type="button" className="text-action" onClick={() => navigateToPage("quiz")}>
+                        Create your first quiz →
+                      </button>
+                    </div>
+                  )}
+                </section>
+
+                <section className="home-panel next-steps-panel">
+                  <div className="home-panel-heading">
+                    <div>
+                      <span className="panel-kicker">RECOMMENDED NEXT STEP</span>
+                      <h3>Keep your momentum</h3>
+                    </div>
+                  </div>
+                  <p className="next-step-copy">
+                    {roadmap
+                      ? "Continue your current lesson, then check your understanding with a short quiz."
+                      : "Choose a subject and create a roadmap to give your study sessions a clear direction."}
+                  </p>
+                  <button
+                    type="button"
+                    className="secondary-action full-width-action"
+                    onClick={() => navigateToPage(roadmap ? "interactive-learning" : "roadmap")}
+                  >
+                    {roadmap ? "Continue current lesson" : "Create learning roadmap"}
+                    <span aria-hidden="true">→</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="plain-action"
+                    onClick={() => navigateToPage("progress")}
+                  >
+                    Review my progress
+                  </button>
+                </section>
+              </div>
+            </section>
           )}
 
           {/* DASHBOARD AND PROGRESS */}
@@ -3374,75 +3878,78 @@ const handleLogout = () => {
                 </button>
               </div>
 
-              {roadmapHistoryLoading ? (
-                <p>Loading roadmap history...</p>
-              ) : roadmapHistory.length === 0 ? (
-                <p>Your saved roadmaps will appear here.</p>
-              ) : (
-                roadmapHistory.map((record) => (
-                  <div
-                    key={record.id}
-                    className="roadmap-week"
-                    style={{ marginTop: "18px" }}
-                  >
-                    <h3>🗺️ {record.title || record.topic}</h3>
-                    <p>Topic: {record.topic}</p>
+             {roadmapHistoryLoading ? (
+  <p>Loading roadmap history...</p>
+) : roadmapHistory.length === 0 ? (
+  <p>Your saved roadmaps will appear here.</p>
+) : (
+  roadmapHistory.map((record) => {
+    return (
+      <div
+        key={record.id}
+        className="roadmap-week"
+        style={{ marginTop: "18px" }}
+      >
+        <h3>🗺️ {record.title || record.topic}</h3>
 
-                    <p>
-                      Completed: {record.completed_count || 0} /{" "}
-                      {record.total_items || 0} learning items
-                    </p>
+        <p>Topic: {record.topic}</p>
 
-                    <div
-                      style={{
-                        width: "100%",
-                        height: "12px",
-                        background: "#333",
-                        borderRadius: "20px",
-                        overflow: "hidden",
-                        margin: "12px 0",
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: `${Math.min(
-                            100,
-                            Math.max(0, Number(record.progress_percent || 0))
-                          )}%`,
-                          height: "100%",
-                          background: "#c4f45d",
-                          borderRadius: "20px",
-                        }}
-                      />
-                    </div>
+        <p>
+          Completed: {record.completed_count || 0} /{" "}
+          {record.total_items || 0} learning items
+        </p>
 
-                    <p>{record.progress_percent || 0}% completed</p>
+        <div
+          style={{
+            width: "100%",
+            height: "12px",
+            background: "#333",
+            borderRadius: "20px",
+            overflow: "hidden",
+            margin: "12px 0",
+          }}
+        >
+          <div
+            style={{
+              width: `${Math.min(
+                100,
+                Math.max(0, Number(record.progress_percent || 0))
+              )}%`,
+              height: "100%",
+              background: "#c4f45d",
+              borderRadius: "20px",
+            }}
+          />
+        </div>
 
-                    <div
-                      style={{
-                        display: "flex",
-                        gap: "10px",
-                        flexWrap: "wrap",
-                        marginTop: "14px",
-                      }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => resumeRoadmap(record)}
-                      >
-                        ▶ Resume Learning
-                      </button>
+        <p>{record.progress_percent || 0}% completed</p>
 
-                      <button
-                        type="button"
-                        onClick={() => deleteRoadmap(record.id)}
-                      >
-                        🗑️ Delete
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )}
+        <div
+          style={{
+            display: "flex",
+            gap: "10px",
+            flexWrap: "wrap",
+            marginTop: "14px",
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => resumeRoadmap(record)}
+          >
+            ▶ Resume Learning
+          </button>
+
+          <button
+            type="button"
+            onClick={() => deleteRoadmap(record.id)}
+          >
+            🗑️ Delete
+          </button>
+        </div>
+      </div>
+    );
+  })
+)}
             </section>
           )}
 
@@ -4057,6 +4564,7 @@ const handleLogout = () => {
                           initiallyCompleted={roadmapCompletedItems.includes(
                             activeRoadmapStep.key
                           )}
+                          onLearningActivity={recordLearningActivity}
                           onCompletionChange={handleRoadmapCompletionChange}
                         />
                       </div>
@@ -4100,4 +4608,3 @@ const handleLogout = () => {
 }
 
 export default App;
-
