@@ -752,6 +752,125 @@ def get_quiz_history(current_user=Depends(get_current_user)):
     return result
 
 
+@app.post("/quiz/history/{quiz_id}/analyze")
+def analyze_quiz(
+    quiz_id: str,
+    current_user=Depends(get_current_user)
+):
+    check_gemini()
+
+    connection = get_db()
+
+    quiz = connection.execute(
+        """
+        SELECT * FROM quiz_attempts
+        WHERE id = ? AND user_id = ?
+        """,
+        (quiz_id, current_user["id"])
+    ).fetchone()
+
+    connection.close()
+
+    if not quiz:
+        raise HTTPException(
+            status_code=404,
+            detail="Quiz not found."
+        )
+
+    if not quiz["completed"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Complete the quiz before requesting analysis."
+        )
+
+    questions = parse_json(quiz["questions_json"], [])
+    answers = parse_json(quiz["answers_json"], [])
+
+    if not questions or not answers:
+        raise HTTPException(
+            status_code=400,
+            detail="Quiz answers are unavailable for analysis."
+        )
+
+    prompt = f"""
+You are an expert AI learning companion.
+
+Analyse this student's completed quiz.
+
+Topic: {quiz["topic"]}
+Score: {quiz["score"]}/{quiz["total_questions"]}
+
+Questions:
+{json.dumps(questions, ensure_ascii=False)}
+
+Student Answers:
+{json.dumps(answers, ensure_ascii=False)}
+
+Identify:
+1. Concepts the student understands well.
+2. Weak concepts based on incorrect answers.
+3. Why the student may have misunderstood each weak concept.
+4. A simple personalized explanation for each weak concept.
+5. Three targeted practice questions with answers and explanations.
+6. A short encouraging overall message.
+
+Return ONLY valid JSON in this format:
+
+{{
+    "topic": "Topic name",
+    "score": {quiz["score"]},
+    "total_questions": {quiz["total_questions"]},
+    "strengths": ["Strength 1"],
+    "weak_topics": [
+        {{
+            "concept": "Concept name",
+            "reason": "Why this concept needs practice",
+            "lesson": "Simple explanation"
+        }}
+    ],
+    "practice_questions": [
+        {{
+            "question": "Practice question",
+            "options": ["A", "B", "C", "D"],
+            "correct_answer": "A",
+            "explanation": "Explanation"
+        }}
+    ],
+    "overall_feedback": "Encouraging feedback"
+}}
+
+Base your analysis strictly on the submitted quiz.
+Do not invent mistakes or weaknesses.
+If the student answered everything correctly,
+return an empty weak_topics array.
+"""
+
+    try:
+        response = client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=prompt,
+            config={
+                "response_mime_type": "application/json"
+            }
+        )
+
+        analysis = json.loads(response.text)
+
+        return {
+            "quiz_id": quiz_id,
+            "analysis": analysis
+        }
+
+    except Exception as error:
+        print("Quiz analysis error:", error)
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to analyse quiz. Please try again."
+        )
+
+
+
 @app.delete("/quiz/history/{quiz_id}")
 def delete_quiz_history(
     quiz_id: str,

@@ -1673,55 +1673,19 @@ const handleChangePassword = async (e) => {
   // ======================================
 
   useEffect(() => {
-    const check = async () => {
-      try {
-        const result = await checkBackend();
-        setStatus(result ? "Connected" : "Disconnected");
-      } catch {
-        setStatus("Disconnected");
-      }
-    };
+  const check = async () => {
+    try {
+      const result = await checkBackend();
+      setStatus(result ? "Connected" : "Disconnected");
+    } catch {
+      setStatus("Disconnected");
+    }
+  };
 
-    check();
+  check();
 
-    const restoreSession = async () => {
-      const savedToken =
-        localStorage.getItem("learnmate_token") ||
-        sessionStorage.getItem("learnmate_token");
-
-      if (!savedToken) {
-        setAuthChecking(false);
-        return;
-      }
-
-      try {
-        const response = await fetch(`${API_URL}/auth/me`, {
-          headers: {
-            Authorization: `Bearer ${savedToken}`,
-          },
-        });
-
-        if (!response.ok) {
-          throw new Error("Session expired.");
-        }
-
-        const data = await response.json();
-
-        
-        setUser(data.user);
-        setToken(savedToken);
-      } catch {
-        localStorage.removeItem("learnmate_token");
-        sessionStorage.removeItem("learnmate_token");
-        setToken("");
-        setUser(null);
-      } finally {
-        setAuthChecking(false);
-      }
-    };
-
-    restoreSession();
-  }, []);
+  setAuthChecking(false);
+}, []);
 
 // ======================================
 // CHAT HISTORY
@@ -2892,22 +2856,6 @@ setChatMessages((previous) => [
         )
       : 0;
 
-
-
-  // ======================================
-  // AUTHENTICATION LOADING SCREEN
-  // ======================================
-
-  if (authChecking) {
-    return (
-      <div className="auth-screen">
-        <div className="auth-box">
-          <h1>AI LearnMate</h1>
-          <p>Checking your account...</p>
-        </div>
-      </div>
-    );
-  }
 
   // ======================================
   // LOGIN / REGISTER / PASSWORD RECOVERY

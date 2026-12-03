@@ -2608,6 +2608,49 @@ body,
   border-radius: 20px;
 }
 
+/* GLACIER CYAN — NEW CHAT ONLY */
+
+.doubt-section.glacier-chat-theme {
+  background: linear-gradient(
+    145deg,
+    #10232f 0%,
+    #0d1b29 55%,
+    #102b37 100%
+  ) !important;
+  border: 1px solid rgba(83, 198, 210, 0.25) !important;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+}
+
+.glacier-chat-theme .chat-section-heading {
+  border-bottom: 1px solid rgba(83, 198, 210, 0.18);
+  padding-bottom: 16px;
+}
+
+.glacier-chat-theme .chat-welcome-screen {
+  background: radial-gradient(
+    circle at center,
+    rgba(83, 198, 210, 0.10),
+    transparent 65%
+  );
+}
+
+.glacier-chat-theme .chat-welcome-icon {
+  color: #53C6D2 !important;
+  background: rgba(83, 198, 210, 0.14) !important;
+  border: 1px solid rgba(83, 198, 210, 0.3);
+}
+
+.glacier-chat-theme .chat-welcome-screen h1 {
+  color: #53C6D2 !important;
+}
+
+.glacier-chat-theme .new-chat-inline {
+  background: rgba(83, 198, 210, 0.10);
+  border: 1px solid rgba(83, 198, 210, 0.4);
+  color: #53C6D2;
+}
+
+
 .doubt-section .chat-section-heading {
   flex-shrink: 0;
   display: flex;
@@ -3632,4 +3675,45 @@ body,
     margin-left: 260px !important;
     width: calc(100% - 260px) !important;
   }
+}
+
+/* =========================================
+   AI LEARNMATE — GLACIER CYAN CHAT THEME
+   ONLY AI DOUBT SOLVER / NEW CHAT
+   ========================================= */
+
+.glacier-chat-theme {
+  --chat-accent: #53C6D2;
+  --chat-accent-soft: rgba(83, 198, 210, 0.13);
+  --chat-border: rgba(83, 198, 210, 0.25);
+}
+
+.glacier-chat-theme .chat-section-heading h2 {
+  color: var(--chat-accent);
+}
+
+.glacier-chat-theme .new-chat-inline {
+  border-color: var(--chat-border);
+  color: var(--chat-accent);
+}
+
+.glacier-chat-theme .chat-welcome-icon {
+  color: var(--chat-accent);
+  background: var(--chat-accent-soft);
+  border: 1px solid var(--chat-border);
+}
+
+.glacier-chat-theme .chat-welcome-screen h1 {
+  color: var(--chat-accent);
+}
+
+.glacier-chat-theme .user-message {
+  border-color: var(--chat-border);
+}
+
+.glacier-chat-theme button:focus-visible,
+.glacier-chat-theme input:focus-visible,
+.glacier-chat-theme textarea:focus-visible {
+  outline: 2px solid var(--chat-accent);
+  outline-offset: 3px;
 }
