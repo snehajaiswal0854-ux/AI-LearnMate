@@ -4011,13 +4011,19 @@ setChatMessages((previous) => [
 )}
               {chatError && <p className="error">{chatError}</p>}
 
-              <form onSubmit={handleAsk}>
-                <textarea
-                  value={question}
-                  onChange={(e) => setQuestion(e.target.value)}
-                  placeholder="💬 Enter your question here..."
-                  rows="4"
-                />
+             <form onSubmit={handleAsk} className="chat-composer">
+               <textarea
+  className="chat-composer-input"
+  value={question}
+  onChange={(e) => setQuestion(e.target.value)}
+  onInput={(e) => {
+    e.currentTarget.style.height = "auto";
+    e.currentTarget.style.height =
+      `${Math.min(e.currentTarget.scrollHeight, 140)}px`;
+  }}
+  placeholder="💬 Ask anything..."
+  rows="1"
+/>
 
                 <input
                   ref={galleryInputRef}
@@ -4036,32 +4042,29 @@ setChatMessages((previous) => [
                   style={{ display: "none" }}
                 />
 
-                <div
-                  style={{
-                    display: "flex",
-                    gap: "12px",
-                    flexWrap: "wrap",
-                    margin: "12px 0",
-                  }}
-                >
+                <div className="chat-composer-tools">
+
                   <button
-                    type="button"
-                    onClick={() => cameraInputRef.current?.click()}
-                    disabled={loading}
-                  >
-                    📷 Take Photo
-                  </button>
+  type="button"
+  className="composer-tool-button"
+  onClick={() => cameraInputRef.current?.click()}
+  disabled={loading}
+>
+  📷 Take Photo
+</button>
+
+<button
+  type="button"
+  className="composer-tool-button"
+  onClick={() => galleryInputRef.current?.click()}
+  disabled={loading || isListening}
+>
+  🖼️ Choose from Gallery
+</button>
 
                   <button
                     type="button"
-                    onClick={() => galleryInputRef.current?.click()}
-                    disabled={loading || isListening}
-                  >
-                    🖼️ Choose from Gallery
-                  </button>
-
-                  <button
-                    type="button"
+                    className="composer-mic-button"
                     onClick={
                       isListening ? stopVoiceInput : startVoiceInput
                     }
@@ -4146,9 +4149,11 @@ setChatMessages((previous) => [
                 {imageError && <p className="error">{imageError}</p>}
 
                 <button
-                  type="submit"
-                  disabled={loading || (!question.trim() && !selectedImage)}
-                >
+                
+  type="submit"
+  className="composer-send-button"
+  disabled={loading || (!question.trim() && !selectedImage)}
+>
                   {loading ? "Thinking..." : "✨ Ask AI"}
                 </button>
               </form>

@@ -3216,3 +3216,99 @@ body,
     height: 80px;
   }
 }
+
+/* COMPACT CHATGPT-STYLE COMPOSER */
+
+.chat-composer {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #334155;
+  border-radius: 22px;
+  background: #111827;
+  box-shadow: 0 5px 25px rgba(0, 0, 0, 0.2);
+}
+
+.chat-composer-input {
+  width: 100%;
+  min-height: 42px;
+  max-height: 140px;
+  padding: 11px 12px;
+  box-sizing: border-box;
+  resize: none;
+  overflow-y: auto;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #f1f5f9;
+  font-size: 15px;
+  font-family: inherit;
+}
+
+.chat-composer-input::placeholder {
+  color: #94a3b8;
+}
+
+.chat-composer-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.chat-composer-tools .composer-tool-button {
+  padding: 8px 13px;
+  min-height: 36px;
+  border: 1px solid #334155;
+  border-radius: 20px;
+  background: #1e293b;
+  color: #e2e8f0;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.chat-composer-tools .composer-tool-button:hover {
+  background: #334155;
+}
+
+.chat-composer-tools .composer-mic-button {
+  width: 40px !important;
+  height: 40px !important;
+  flex-shrink: 0;
+}
+
+.composer-send-button {
+  align-self: flex-end;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 20px;
+  background: #6c63ff;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.composer-send-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .chat-composer {
+    padding: 9px;
+    border-radius: 18px;
+  }
+
+  .chat-composer-tools {
+    gap: 6px;
+  }
+
+  .chat-composer-tools .composer-tool-button {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+}
