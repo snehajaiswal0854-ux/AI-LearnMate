@@ -3312,3 +3312,239 @@ body,
     font-size: 12px;
   }
 }
+
+
+
+/* MOBILE CHAT - FULL SCREEN LAYOUT */
+@media (max-width: 760px) {
+
+  .app-main {
+    padding: 10px !important;
+    box-sizing: border-box;
+  }
+
+  .doubt-section {
+    width: 100% !important;
+    height: calc(100dvh - 96px) !important;
+    min-height: 0 !important;
+    max-height: calc(100dvh - 96px);
+    box-sizing: border-box;
+    padding: 12px !important;
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    gap: 8px;
+  }
+
+  /* Compact heading */
+  .doubt-section .chat-section-heading {
+    flex-shrink: 0;
+    padding-bottom: 9px;
+    gap: 8px;
+  }
+
+  .doubt-section .chat-section-heading h2 {
+    font-size: 18px;
+  }
+
+  .doubt-section .chat-section-heading p {
+    font-size: 12px;
+    margin: 4px 0 0;
+  }
+
+  .doubt-section .new-chat-inline {
+    padding: 7px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  /* Welcome screen and conversation get available space */
+  .doubt-section > .saved-chat-messages,
+  .doubt-section > .answer,
+  .doubt-section > .chat-welcome-screen {
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+  }
+
+  .doubt-section > .saved-chat-messages {
+    padding: 8px 2px;
+  }
+
+  .doubt-section > .answer {
+    padding: 10px;
+  }
+
+  .saved-chat-message {
+    max-width: 95%;
+  }
+
+  .chat-welcome-screen {
+    padding: 15px 8px;
+  }
+
+  .chat-welcome-screen h1 {
+    font-size: 23px;
+  }
+
+  /* Compact question composer at the bottom */
+  .doubt-section form {
+    flex: 0 0 auto !important;
+    flex-shrink: 0;
+    width: 100%;
+    margin-top: auto;
+    padding: 8px;
+    border-radius: 16px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .doubt-section form textarea {
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 90px !important;
+    padding: 8px !important;
+    font-size: 15px;
+    line-height: 1.4;
+    resize: none;
+    box-sizing: border-box;
+  }
+
+  /* Camera, gallery and microphone controls */
+  .doubt-section form > div[style] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px !important;
+    margin: 5px 0 0 !important;
+  }
+
+  .doubt-section form > div[style] button {
+    min-height: 34px;
+    padding: 6px 9px;
+    font-size: 11px;
+    border-radius: 18px;
+  }
+
+  /* Ask AI button */
+  .doubt-section form > button[type="submit"] {
+    align-self: flex-end;
+    min-height: 36px;
+    margin-top: 6px;
+    padding: 7px 16px;
+    font-size: 13px;
+  }
+
+  /* Keep selected photo preview manageable */
+  .doubt-section form img {
+    max-height: 100px !important;
+    object-fit: contain;
+  }
+}
+
+
+  /* Compact heading */
+  .doubt-section .chat-section-heading {
+    flex-shrink: 0;
+    padding-bottom: 9px;
+    gap: 8px;
+  }
+
+  .doubt-section .chat-section-heading h2 {
+    font-size: 18px;
+  }
+
+  .doubt-section .chat-section-heading p {
+    font-size: 12px;
+    margin: 4px 0 0;
+  }
+
+  .doubt-section .new-chat-inline {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+
+  /* Give the conversation maximum available space */
+  .doubt-section > .saved-chat-messages,
+  .doubt-section > .answer,
+  .doubt-section > .chat-welcome-screen {
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+  }
+
+  .doubt-section > .saved-chat-messages {
+    padding: 8px 2px;
+  }
+
+  .doubt-section > .answer {
+    padding: 10px;
+  }
+
+  /* Compact question composer */
+  .doubt-section form {
+    flex-shrink: 0;
+    width: 100%;
+    margin-top: auto;
+    padding: 8px;
+    border-radius: 16px;
+    box-sizing: border-box;
+    gap: 5px;
+  }
+
+  .doubt-section form textarea {
+    min-height: 42px;
+    max-height: 100px;
+    padding: 8px;
+    font-size: 16px;
+    line-height: 1.4;
+    resize: none;
+  }
+
+  /* Compact camera and gallery controls */
+  .doubt-section form > div[style] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px !important;
+    margin: 5px 0 0 !important;
+  }
+
+  .doubt-section form > div[style] button {
+    min-height: 34px;
+    padding: 6px 9px;
+    font-size: 11px;
+    border-radius: 18px;
+  }
+
+  /* Smaller Ask AI button */
+  .doubt-section form > button[type="submit"] {
+    min-height: 36px;
+    margin-top: 6px;
+    padding: 7px 16px;
+    font-size: 13px;
+  }
+
+
+/* CENTER LOGIN SCREEN */
+.auth-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 20px;
+}
+
+.auth-container {
+  margin: auto !important;
+}
