@@ -3548,3 +3548,61 @@ body,
 .auth-container {
   margin: auto !important;
 }
+
+/* Center only the login Sign Up section */
+.login-signup-switch {
+  position: static !important;
+  transform: none !important;
+  float: none !important;
+  width: 100%;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  white-space: nowrap;
+  box-sizing: border-box;
+  margin: 18px auto 0 !important;
+}
+
+.login-signup-switch::before,
+.login-signup-switch::after {
+  content: "";
+  flex: 1 1 auto;
+  min-width: 12px;
+  height: 1px;
+  background: rgba(177, 138, 255, 0.3);
+}
+
+.login-signup-switch > button {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+}
+
+/* CENTER THE COMPLETE LOGIN SCREEN */
+.auth-screen {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  min-height: 100dvh !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  box-sizing: border-box !important;
+  padding: 24px !important;
+  margin: 0 !important;
+  overflow-y: auto !important;
+  z-index: 9999 !important;
+}
+
+.auth-box {
+  position: relative !important;
+  margin: auto !important;
+  width: 100% !important;
+  max-width: 460px !important;
+  flex: 0 0 auto !important;
+  box-sizing: border-box !important;
+}
