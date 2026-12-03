@@ -340,6 +340,345 @@ ${studentQuestion}
     </div>
   );
 }
+// ======================================
+// INTERACTIVE QUIZ INSIDE NEW CHAT
+// ======================================
+
+function ChatQuizCard({ quizData, token, onCompleted }) {
+  const questions = Array.isArray(quizData?.questions)
+    ? quizData.questions
+    : [];
+
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [selectedAnswer, setSelectedAnswer] = useState("");
+  const [answers, setAnswers] = useState([]);
+  const [score, setScore] = useState(0);
+  const [finished, setFinished] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+
+  const currentQuestion = questions[questionIndex];
+
+  const getOptionText = (option) => {
+    if (typeof option === "string") return option;
+
+    return (
+      option?.text ??
+      option?.option ??
+      option?.label ??
+      option?.value ??
+      ""
+    );
+  };
+
+  const isCorrectAnswer = (selected, question) => {
+    const correct = String(
+      question.correct_answer ?? ""
+    ).trim().toLowerCase();
+
+    const selectedText = String(selected).trim().toLowerCase();
+
+    if (selectedText === correct) return true;
+
+    const letterMatch = correct.match(/^([a-d])[\).]?$/i);
+
+    if (letterMatch) {
+      const correctIndex =
+        letterMatch[1].toUpperCase().charCodeAt(0) - 65;
+
+      const correctOption = question.options?.[correctIndex];
+
+      return (
+        String(getOptionText(correctOption))
+          .trim()
+          .toLowerCase() === selectedText
+      );
+    }
+
+    return false;
+  };
+
+  const handleSelect = (option) => {
+    if (selectedAnswer || !currentQuestion) return;
+
+    const optionText = getOptionText(option);
+    const correct = isCorrectAnswer(
+      optionText,
+      currentQuestion
+    );
+
+    setSelectedAnswer(optionText);
+
+    if (correct) {
+      setScore((previous) => previous + 1);
+    }
+
+    setAnswers((previous) => [
+      ...previous,
+      {
+        question: currentQuestion.question,
+        selected_answer: optionText,
+        correct_answer: String(
+          currentQuestion.correct_answer ?? ""
+        ),
+        is_correct: correct,
+        explanation:
+          currentQuestion.explanation ||
+          currentQuestion.explain ||
+          "Review this concept and keep practising.",
+      },
+    ]);
+  };
+
+  const handleNext = async () => {
+    if (!selectedAnswer) return;
+
+    if (questionIndex < questions.length - 1) {
+      setQuestionIndex((previous) => previous + 1);
+      setSelectedAnswer("");
+      return;
+    }
+
+    setFinished(true);
+
+    if (!quizData.quiz_id || saving) return;
+
+    setSaving(true);
+    setSaveError("");
+
+    try {
+      const response = await fetch(
+        `${API_URL}/quiz/history/${quizData.quiz_id}/complete`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ answers }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.detail || "Unable to save quiz results."
+        );
+      }
+
+      onCompleted?.();
+    } catch (error) {
+      setSaveError(error.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!questions.length) return null;
+
+  return (
+    <div className="chat-quiz-card">
+      <div className="chat-quiz-heading">
+        <h3>🎯 {quizData.topic || "Practice Quiz"}</h3>
+        <span>
+          {questions.length} Questions
+        </span>
+      </div>
+
+      {finished ? (
+        <div className="chat-quiz-finished">
+          <h3>🎉 Quiz Completed!</h3>
+
+          <h2>
+            {score} / {questions.length}
+          </h2>
+
+          <p>
+            {score === questions.length
+              ? "Excellent! You got every question correct."
+              : score >= questions.length / 2
+              ? "Good work! Keep practising."
+              : "Keep learning. You will improve!"}
+          </p>
+
+          {saving && <p>Saving your results...</p>}
+
+          {saveError && (
+            <p className="error">{saveError}</p>
+          )}
+        </div>
+      ) : (
+        <>
+          <p className="chat-quiz-progress">
+            Question {questionIndex + 1} of {questions.length}
+          </p>
+
+          <h4 className="chat-quiz-question">
+            {currentQuestion.question}
+          </h4>
+
+          <div className="chat-quiz-options">
+            {(currentQuestion.options || []).map(
+              (option, index) => {
+                const optionText = getOptionText(option);
+                const correct = isCorrectAnswer(
+                  optionText,
+                  currentQuestion
+                );
+
+                const isSelected =
+                  selectedAnswer === optionText;
+
+                let optionClass = "";
+
+                if (selectedAnswer && correct) {
+                  optionClass = "correct";
+                } else if (isSelected && !correct) {
+                  optionClass = "incorrect";
+                }
+
+                return (
+                  <button
+                    type="button"
+                    key={index}
+                    className={optionClass}
+                    onClick={() => handleSelect(option)}
+                    disabled={Boolean(selectedAnswer)}
+                  >
+                    <span>
+                      {String.fromCharCode(65 + index)}.
+                    </span>{" "}
+                    {optionText}
+                  </button>
+                );
+              }
+            )}
+          </div>
+
+          {selectedAnswer && (
+            <div className="chat-quiz-feedback">
+              {isCorrectAnswer(
+                selectedAnswer,
+                currentQuestion
+              ) ? (
+                <h4>✅ Correct answer!</h4>
+              ) : (
+                <>
+                  <h4>❌ Not quite. Keep learning!</h4>
+                  <p>
+                    Correct answer:{" "}
+                    {currentQuestion.correct_answer}
+                  </p>
+                </>
+              )}
+
+              <p>
+                <strong>Explanation:</strong>{" "}
+                {currentQuestion.explanation ||
+                  currentQuestion.explain ||
+                  "Review this concept for better understanding."}
+              </p>
+
+              <button
+                type="button"
+                onClick={handleNext}
+                disabled={saving}
+              >
+                {saving
+                  ? "Saving..."
+                  : questionIndex === questions.length - 1
+                  ? "Finish Quiz"
+                  : "Next Question →"}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+
+ // ======================================
+ // ROADMAP INSIDE NEW CHAT
+ // ======================================
+
+function ChatRoadmapCard({ roadmapData }) {
+  const roadmap = roadmapData?.roadmap || roadmapData;
+  const weeks = Array.isArray(roadmap?.weeks)
+    ? roadmap.weeks
+    : [];
+
+  if (!weeks.length) {
+    return (
+      <div className="chat-roadmap-card">
+        <strong>Learning Roadmap</strong>
+        <p>
+          {roadmapData?.message ||
+            "Your roadmap was created, but its details could not be displayed."}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="chat-roadmap-card">
+      <h3>
+        {roadmap.title ||
+          roadmapData.topic ||
+          "Your Learning Roadmap"}
+      </h3>
+
+      {weeks.map((week, index) => (
+        <details className="chat-roadmap-week" key={index}>
+          <summary>
+            {week.title || `Week ${week.week || index + 1}`}
+          </summary>
+
+          {week.goal && <p>{week.goal}</p>}
+
+          {Array.isArray(week.topics) && (
+            <ul>
+              {week.topics.map((topic, topicIndex) => (
+                <li key={topicIndex}>
+                  {typeof topic === "string"
+                    ? topic
+                    : topic.title || topic.name || JSON.stringify(topic)}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {Array.isArray(week.tasks) && (
+            <ul>
+              {week.tasks.map((task, taskIndex) => (
+                <li key={taskIndex}>
+                  {typeof task === "string"
+                    ? task
+                    : task.title || task.description || JSON.stringify(task)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+      ))}
+
+      {roadmap.mini_project && (
+        <p>
+          <strong>Mini project:</strong> {roadmap.mini_project}
+        </p>
+      )}
+
+      {roadmap.final_outcome && (
+        <p>
+          <strong>Final outcome:</strong> {roadmap.final_outcome}
+        </p>
+      )}
+    </div>
+  );
+}
+
  
 // ======================================
 // ROADMAP STEP HELPER
@@ -386,6 +725,141 @@ function getRoadmapSteps(roadmap) {
   return steps;
 }
 
+
+// ======================================
+// AI LEARNMATE - NEW CHAT INTENT DETECTOR
+// ======================================
+
+function detectChatIntent(message) {
+  const text = message.trim();
+  const lower = text.toLowerCase();
+
+  // Detect quiz requests
+  if (/\b(quiz|mcq|mcqs|multiple choice|test me)\b/i.test(lower)) {
+    const countMatch = lower.match(
+      /\b(\d+)\s*(questions?|mcqs?)\b/i
+    );
+
+    const numberWords = {
+      one: 1,
+      two: 2,
+      three: 3,
+      four: 4,
+      five: 5,
+      six: 6,
+      seven: 7,
+      eight: 8,
+      nine: 9,
+      ten: 10,
+    };
+
+    const wordCountMatch = lower.match(
+      /\b(one|two|three|four|five|six|seven|eight|nine|ten)\s+(questions?|mcqs?)\b/i
+    );
+
+    const count = countMatch
+      ? Number(countMatch[1])
+      : wordCountMatch
+        ? numberWords[wordCountMatch[1]]
+        : 5;
+
+    let topic = text
+      .replace(/\b(please|give me|create|generate|make|start|take|conduct|a|an|the|quiz|test|mcq|mcqs|multiple choice|questions?|on|about|for|me|with|one|two|three|four|five|six|seven|eight|nine|ten|\d+)\b/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    return {
+      type: "quiz",
+      topic,
+      count: Math.min(10, Math.max(1, count)),
+    };
+  }
+
+  // Detect roadmap requests
+  if (/\b(roadmap|learning plan|study plan)\b/i.test(lower)) {
+    const topic = text
+      .replace(/\b(please|give me|create|generate|make|show me|a|an|the|roadmap|learning plan|study plan|for|on|about|my|beginner|intermediate|advanced)\b/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    const durationMatch = lower.match(
+      /\b(\d+)\s*weeks?\b/i
+    );
+
+    return {
+      type: "roadmap",
+      topic,
+      duration: durationMatch
+        ? Math.min(52, Math.max(1, Number(durationMatch[1])))
+        : 4,
+    };
+  }
+
+  // Detect progress requests
+  if (
+    /\b(my progress|show progress|check progress|learning progress)\b/i.test(lower)
+  ) {
+    return { type: "progress" };
+  }
+
+  // Detect supported in-app navigation requests
+  const navigationPages = [
+    {
+      page: "home",
+      words: ["home", "homepage"],
+    },
+    {
+      page: "dashboard",
+      words: ["dashboard"],
+    },
+    {
+      page: "quiz",
+      words: ["quiz generator", "quiz page"],
+    },
+    {
+      page: "quiz-history",
+      words: ["quiz history", "past quizzes"],
+    },
+    {
+      page: "roadmap",
+      words: ["roadmap generator", "roadmap page"],
+    },
+    {
+      page: "roadmap-history",
+      words: ["roadmap history", "past roadmaps"],
+    },
+    {
+      page: "progress",
+      words: ["progress page", "my progress"],
+    },
+    {
+      page: "settings",
+      words: ["settings", "my settings"],
+    },
+    {
+      page: "doubt",
+      words: ["new chat", "doubt solver", "ai tutor"],
+    },
+  ];
+
+  if (/^(open|go to|take me to|show me)\b/i.test(lower)) {
+    for (const item of navigationPages) {
+      if (item.words.some((word) => lower.includes(word))) {
+        return {
+          type: "navigation",
+          page: item.page,
+        };
+      }
+    }
+  }
+
+  // Everything else goes to the normal AI conversation
+  return {
+    type: "general",
+  };
+}
+
+
 // ======================================
 // MAIN APP
 // ======================================
@@ -404,7 +878,7 @@ function getRoadmapSteps(roadmap) {
   const [status, setStatus] = useState("Checking...");
 
   // Sidebar navigation
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+ const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activePage, setActivePage] = useState("home");
 
   // ======================================
@@ -483,10 +957,10 @@ const [securityQuestionIds, setSecurityQuestionIds] = useState([]);
 
   // Navigation
   const navigateToPage = (page) => {
-    setActivePage(page);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
+  setActivePage(page);
+  setSidebarOpen(false);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+};
   const handleCardKeyDown = (e, page) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
@@ -1859,6 +2333,7 @@ const handleLogout = () => {
 
     const studentQuestion =
       question.trim() || "Please explain the attached image.";
+      const intent = detectChatIntent(studentQuestion);
 
     const imageToSend = selectedImage;
 
@@ -1895,7 +2370,107 @@ const handleLogout = () => {
         }
 
         setCurrentChatId(chatId);
+      } 
+        
+      // Handle quiz requests directly inside New Chat
+      if (intent.type === "quiz") {
+        if (!intent.topic) {
+          setChatMessages((previous) => [
+            ...previous,
+            { role: "user", content: studentQuestion },
+            {
+              role: "assistant",
+              content: "Which topic would you like the quiz to cover?",
+            },
+          ]);
+          return;
+        }
+
+        const quizResponse = await fetch(`${API_URL}/quiz`, {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({
+            topic: intent.topic,
+            num_questions: intent.count,
+          }),
+        });
+
+        const quizData = await quizResponse.json();
+
+        if (!quizResponse.ok) {
+          throw new Error(
+            quizData.detail || "Unable to generate your quiz."
+          );
+        }
+
+        setChatMessages((previous) => [
+          ...previous,
+          { role: "user", content: studentQuestion },
+          {
+            role: "assistant",
+            content: "Your interactive quiz is ready!",
+            type: "quiz",
+            quizData,
+          },
+        ]);
+
+        recordLearningActivity();
+        setSelectedImage(null);
+
+        await refreshLearningData();
+        return;
       }
+
+
+      // Handle roadmap requests directly inside New Chat
+      if (intent.type === "roadmap") {
+        if (!intent.topic) {
+          setChatMessages((previous) => [
+            ...previous,
+            { role: "user", content: studentQuestion },
+            {
+              role: "assistant",
+              content: "Which subject would you like a learning roadmap for?",
+            },
+          ]);
+          return;
+        }
+
+        const roadmapResponse = await fetch(`${API_URL}/roadmap`, {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({
+            topic: intent.topic,
+            duration: intent.duration,
+            skill_level: "Beginner",
+          }),
+        });
+
+        const roadmapData = await roadmapResponse.json();
+
+        if (!roadmapResponse.ok) {
+          throw new Error(
+            roadmapData.detail || "Unable to generate your roadmap."
+          );
+        }
+
+        setChatMessages((previous) => [
+          ...previous,
+          { role: "user", content: studentQuestion },
+          {
+            role: "assistant",
+            content: "Your learning roadmap is ready!",
+            type: "roadmap",
+            roadmapData,
+          },
+        ]);
+
+        recordLearningActivity();
+        await refreshLearningData();
+        return;
+      }
+
+
 
       const response = await fetch(
         `${API_URL}/chats/${chatId}/messages`,
@@ -2443,21 +3018,23 @@ setChatMessages((previous) => [
                 />
               </div>
 
-              <div className="auth-switch">
-                Don't have an account?{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode("register");
-                    setAuthError("");
-                    setResetMessage("");
-                  }}
-                >
-                  Sign Up
-                </button>
-              </div>
-            </>
-          )}
+             
+<div className="auth-switch">
+  Don't have an account?{" "}
+  <button
+    type="button"
+    onClick={() => {
+      setAuthMode("register");
+      setAuthError("");
+      setResetMessage("");
+    }}
+  >
+    Sign Up
+  </button>
+</div>
+</>
+)}
+
 
           {authMode === "register" && (
             <>
@@ -3953,212 +4530,218 @@ setChatMessages((previous) => [
             </section>
           )}
 
-          {/* DOUBT SOLVER */}
-          {activePage === "doubt" && (
-            <section id="doubt-section" className="card doubt-section">
-              <div className="chat-section-heading">
-                <div>
-                  <h2>🤖 AI Doubt Solver</h2>
-                  <p>
-                    Ask any question and get an easy-to-understand explanation.
-                  </p>
-                </div>
+          
+{/* DOUBT SOLVER */}
+{activePage === "doubt" && (
+  <section id="doubt-section" className="card doubt-section">
+    <div className="chat-section-heading">
+      <div>
+        <h2>🤖 AI Doubt Solver</h2>
+        <p>
+          Ask any question and get an easy-to-understand explanation.
+        </p>
+      </div>
 
-                <button
-                  type="button"
-                  className="new-chat-inline"
-                  onClick={handleNewChat}
+      <button
+        type="button"
+        className="new-chat-inline"
+        onClick={handleNewChat}
+      >
+        + New Chat
+      </button>
+    </div>
+
+    {chatMessages.length > 0 && (
+      <div className="saved-chat-messages">
+        {chatMessages.map((message, index) => (
+          <div className="saved-chat-message" key={index}>
+            <strong>
+              {message.role === "user" || message.role === "You"
+                ? "You"
+                : "AI LearnMate"}
+            </strong>
+
+            {message.type === "quiz" && message.quizData ? (
+              <ChatQuizCard
+                quizData={message.quizData}
+                token={token}
+                onCompleted={refreshLearningData}
+              />
+            ) : message.type === "roadmap" && message.roadmapData ? (
+              <ChatRoadmapCard roadmapData={message.roadmapData} />
+            ) : (
+              <div className="markdown-answer">
+                <ReactMarkdown
+                  remarkPlugins={[remarkMath]}
+                  rehypePlugins={[rehypeKatex]}
                 >
-                  + New Chat
-                </button>
+                  {message.content || ""}
+                </ReactMarkdown>
               </div>
+            )}
+          </div>
+        ))}
+      </div>
+    )}
 
-              {chatMessages.length > 0 && (
-  <div className="saved-chat-messages">
-    {chatMessages.map((message, index) => (
-      <div className="saved-chat-message" key={index}>
-        <strong>
-          {message.role === "user" || message.role === "You"
-            ? "You"
-            : "AI LearnMate"}
-        </strong>
-
+    {answer && chatMessages.length === 0 && (
+      <div className="answer">
+        <h3>AI Answer</h3>
         <div className="markdown-answer">
           <ReactMarkdown
             remarkPlugins={[remarkMath]}
             rehypePlugins={[rehypeKatex]}
           >
-            {message.content || ""}
+            {answer}
           </ReactMarkdown>
         </div>
       </div>
-    ))}
-  </div>
-)}
+    )}
 
-{answer && chatMessages.length === 0 && (
-  <div className="answer">
-    <h3>AI Answer</h3>
-    <div className="markdown-answer">
-      <ReactMarkdown
-        remarkPlugins={[remarkMath]}
-        rehypePlugins={[rehypeKatex]}
+    {chatError && <p className="error">{chatError}</p>}
+
+    <form onSubmit={handleAsk} className="chat-composer">
+      <textarea
+        className="chat-composer-input"
+        value={question}
+        onChange={(e) => setQuestion(e.target.value)}
+        onInput={(e) => {
+          e.currentTarget.style.height = "auto";
+          e.currentTarget.style.height =
+            `${Math.min(e.currentTarget.scrollHeight, 140)}px`;
+        }}
+        placeholder="💬 Ask anything..."
+        rows="1"
+      />
+
+      <input
+        ref={galleryInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        onChange={handleImageChange}
+        style={{ display: "none" }}
+      />
+
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        capture="environment"
+        onChange={handleImageChange}
+        style={{ display: "none" }}
+      />
+
+      <div className="chat-composer-tools">
+        <button
+          type="button"
+          className="composer-tool-button"
+          onClick={() => cameraInputRef.current?.click()}
+          disabled={loading}
+        >
+          📷 Take Photo
+        </button>
+
+        <button
+          type="button"
+          className="composer-tool-button"
+          onClick={() => galleryInputRef.current?.click()}
+          disabled={loading || isListening}
+        >
+          🖼️ Choose from Gallery
+        </button>
+
+        <button
+          type="button"
+          className="composer-mic-button"
+          onClick={isListening ? stopVoiceInput : startVoiceInput}
+          disabled={loading}
+          title={isListening ? "Stop recording" : "Use microphone"}
+          aria-label={isListening ? "Stop recording" : "Use microphone"}
+          style={{
+            width: "44px",
+            height: "44px",
+            borderRadius: "50%",
+            border: "none",
+            background: isListening ? "#dc3545" : "#6c63ff",
+            color: "white",
+            fontSize: "20px",
+            cursor: "pointer",
+          }}
+        >
+          {isListening ? "⏹️" : "🎤"}
+        </button>
+      </div>
+
+      {isListening && (
+        <p style={{ color: "#6c63ff", fontWeight: "bold" }}>
+          Listening...
+        </p>
+      )}
+
+      {speechError && <p className="error">{speechError}</p>}
+
+      {selectedImage && (
+        <div
+          style={{
+            margin: "15px 0",
+            padding: "12px",
+            border: "1px solid #c4f45d",
+            borderRadius: "12px",
+            maxWidth: "300px",
+          }}
+        >
+          <img
+            src={selectedImage.dataUrl}
+            alt="Selected doubt"
+            style={{
+              width: "100%",
+              maxHeight: "220px",
+              objectFit: "contain",
+              borderRadius: "8px",
+            }}
+          />
+
+          <p
+            style={{
+              margin: "8px 0",
+              wordBreak: "break-word",
+            }}
+          >
+            {selectedImage.name}
+          </p>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedImage(null);
+
+              if (galleryInputRef.current) {
+                galleryInputRef.current.value = "";
+              }
+
+              if (cameraInputRef.current) {
+                cameraInputRef.current.value = "";
+              }
+            }}
+            disabled={loading}
+          >
+            ✕ Remove Photo
+          </button>
+        </div>
+      )}
+
+      {imageError && <p className="error">{imageError}</p>}
+
+      <button
+        type="submit"
+        className="composer-send-button"
+        disabled={loading || (!question.trim() && !selectedImage)}
       >
-        {answer}
-      </ReactMarkdown>
-    </div>
-  </div>
+        {loading ? "Thinking..." : "✨ Ask AI"}
+      </button>
+    </form>
+  </section>
 )}
-              {chatError && <p className="error">{chatError}</p>}
-
-             <form onSubmit={handleAsk} className="chat-composer">
-               <textarea
-  className="chat-composer-input"
-  value={question}
-  onChange={(e) => setQuestion(e.target.value)}
-  onInput={(e) => {
-    e.currentTarget.style.height = "auto";
-    e.currentTarget.style.height =
-      `${Math.min(e.currentTarget.scrollHeight, 140)}px`;
-  }}
-  placeholder="💬 Ask anything..."
-  rows="1"
-/>
-
-                <input
-                  ref={galleryInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleImageChange}
-                  style={{ display: "none" }}
-                />
-
-                <input
-                  ref={cameraInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  capture="environment"
-                  onChange={handleImageChange}
-                  style={{ display: "none" }}
-                />
-
-                <div className="chat-composer-tools">
-
-                  <button
-  type="button"
-  className="composer-tool-button"
-  onClick={() => cameraInputRef.current?.click()}
-  disabled={loading}
->
-  📷 Take Photo
-</button>
-
-<button
-  type="button"
-  className="composer-tool-button"
-  onClick={() => galleryInputRef.current?.click()}
-  disabled={loading || isListening}
->
-  🖼️ Choose from Gallery
-</button>
-
-                  <button
-                    type="button"
-                    className="composer-mic-button"
-                    onClick={
-                      isListening ? stopVoiceInput : startVoiceInput
-                    }
-                    disabled={loading}
-                    title={isListening ? "Stop recording" : "Use microphone"}
-                    aria-label={
-                      isListening ? "Stop recording" : "Use microphone"
-                    }
-                    style={{
-                      width: "44px",
-                      height: "44px",
-                      borderRadius: "50%",
-                      border: "none",
-                      background: isListening ? "#dc3545" : "#6c63ff",
-                      color: "white",
-                      fontSize: "20px",
-                      cursor: "pointer",
-                    }}
-                  >
-                    {isListening ? "⏹️" : "🎤"}
-                  </button>
-                </div>
-
-                {isListening && (
-                  <p style={{ color: "#6c63ff", fontWeight: "bold" }}>
-                    Listening...
-                  </p>
-                )}
-
-                {speechError && <p className="error">{speechError}</p>}
-
-                {selectedImage && (
-                  <div
-                    style={{
-                      margin: "15px 0",
-                      padding: "12px",
-                      border: "1px solid #c4f45d",
-                      borderRadius: "12px",
-                      maxWidth: "300px",
-                    }}
-                  >
-                    <img
-                      src={selectedImage.dataUrl}
-                      alt="Selected doubt"
-                      style={{
-                        width: "100%",
-                        maxHeight: "220px",
-                        objectFit: "contain",
-                        borderRadius: "8px",
-                      }}
-                    />
-
-                    <p
-                      style={{
-                        margin: "8px 0",
-                        wordBreak: "break-word",
-                      }}
-                    >
-                      {selectedImage.name}
-                    </p>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedImage(null);
-
-                        if (galleryInputRef.current) {
-                          galleryInputRef.current.value = "";
-                        }
-
-                        if (cameraInputRef.current) {
-                          cameraInputRef.current.value = "";
-                        }
-                      }}
-                      disabled={loading}
-                    >
-                      ✕ Remove Photo
-                    </button>
-                  </div>
-                )}
-
-                {imageError && <p className="error">{imageError}</p>}
-
-                <button
-                
-  type="submit"
-  className="composer-send-button"
-  disabled={loading || (!question.trim() && !selectedImage)}
->
-                  {loading ? "Thinking..." : "✨ Ask AI"}
-                </button>
-              </form>
-            </section>
-          )}
 
           {/* QUIZ GENERATOR */}
           {activePage === "quiz" && (
