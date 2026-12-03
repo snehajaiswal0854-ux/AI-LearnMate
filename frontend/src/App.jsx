@@ -2920,7 +2920,7 @@ setChatMessages((previous) => [
           sidebarOpen ? "sidebar-expanded" : "sidebar-collapsed"
         }`}
       >
-        <aside className="app-sidebar">
+        <aside className={`app-sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
           <div className="sidebar-brand">
             <div className="sidebar-brand-icon">A</div>
             <div>

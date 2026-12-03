@@ -1,4 +1,3 @@
-
 import os
 import re
 import sqlite3
@@ -6,9 +5,10 @@ import uuid
 import secrets
 import hashlib
 import hmac
-import smtplib
+import json
+import urllib.request
+import urllib.error
 
-from email.message import EmailMessage
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
@@ -16,10 +16,12 @@ import jwt
 
 from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from google.auth.transport import requests
 from google.oauth2 import id_token
 from pydantic import BaseModel
 from pwdlib import PasswordHash
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 # =====================================================
@@ -36,13 +38,13 @@ DATABASE = BACKEND_DIR / "learnmate.db"
 JWT_SECRET_KEY = (os.getenv("JWT_SECRET_KEY") or "").strip()
 GOOGLE_CLIENT_ID = (os.getenv("GOOGLE_CLIENT_ID") or "").strip()
 
-# Gmail SMTP configuration
-SMTP_HOST = (os.getenv("SMTP_HOST") or "smtp.gmail.com").strip()
-SMTP_PORT = int(os.getenv("SMTP_PORT") or "587")
-SMTP_EMAIL = (os.getenv("SMTP_EMAIL") or "").strip()
-SMTP_PASSWORD = (os.getenv("SMTP_PASSWORD") or "").strip()
+# Resend email configuration
+RESEND_API_KEY = (os.getenv("RESEND_API_KEY") or "").strip()
 
-SMTP_FROM_EMAIL = SMTP_EMAIL
+RESEND_FROM_EMAIL = (
+    os.getenv("RESEND_FROM_EMAIL")
+    or "AI LearnMate <onboarding@resend.dev>"
+).strip()
 
 JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7
@@ -71,9 +73,7 @@ password_hash = PasswordHash.recommended()
 
 
 print("AI LearnMate ENV file found:", ENV_FILE.exists())
-print("SMTP host configured:", bool(SMTP_HOST))
-print("SMTP email configured:", bool(SMTP_EMAIL))
-print("SMTP password configured:", bool(SMTP_PASSWORD))
+print("Resend API key configured:", bool(RESEND_API_KEY))
 print("JWT secret configured:", bool(JWT_SECRET_KEY))
 
 
@@ -218,6 +218,7 @@ class ResetPasswordRequest(BaseModel):
     code: str
     new_password: str
 
+
 class SecuritySetupRequest(BaseModel):
     question_1: str
     answer_1: str
@@ -239,7 +240,6 @@ class SecurityResetRequest(BaseModel):
     email: str
     recovery_token: str
     new_password: str
-
 
 
 # =====================================================
@@ -289,17 +289,16 @@ def create_auth_response(user):
 
 
 def get_current_user(
-    authorization: str = Header(default=None)
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)
 ):
 
-    if not authorization or not authorization.startswith("Bearer "):
+    if not credentials:
         raise HTTPException(
             status_code=401,
             detail="Please sign in to continue."
         )
 
-    token = authorization.split(" ", 1)[1]
-
+    token = credentials.credentials
     if not JWT_SECRET_KEY:
         raise HTTPException(
             status_code=500,
@@ -375,132 +374,123 @@ def hash_recovery_token(token: str):
     ).hexdigest()
 
 
-
 # =====================================================
-# GMAIL SMTP EMAIL HELPER
+# RESEND EMAIL HELPER
 # =====================================================
 
 def send_reset_email(email: str, code: str):
+    """
+    Send a password-reset OTP through Resend.
+    The API key is read only from the backend environment and is
+    never returned to the client or written to logs.
+    """
 
-    if not SMTP_EMAIL or not SMTP_PASSWORD:
-        print(
-            "SMTP email or password is missing.",
-            flush=True
-        )
-
+    if not RESEND_API_KEY:
         raise HTTPException(
             status_code=500,
-            detail="Email service is not configured. Check SMTP_EMAIL and SMTP_PASSWORD in backend/.env."
+            detail="Email service is not configured. Add RESEND_API_KEY to backend/.env."
         )
 
-    message = EmailMessage()
+    payload = {
+        "from": RESEND_FROM_EMAIL,
+        "to": [email],
+        "subject": "AI LearnMate - Password Reset Code",
+        "text": (
+            "Hello,\n\n"
+            "We received a request to reset your AI LearnMate password.\n\n"
+            f"Your verification code is: {code}\n\n"
+            f"This code expires in {RESET_CODE_EXPIRE_MINUTES} minutes.\n\n"
+            "If you did not request a password reset, you can ignore this email.\n\n"
+            "AI LearnMate Team"
+        ),
+        "html": (
+            "<div style='font-family:Arial,sans-serif;line-height:1.6'>"
+            "<h2>AI LearnMate password reset</h2>"
+            "<p>We received a request to reset your AI LearnMate password.</p>"
+            "<p>Your verification code is:</p>"
+            f"<p style='font-size:28px;font-weight:bold;letter-spacing:6px'>{code}</p>"
+            f"<p>This code expires in {RESET_CODE_EXPIRE_MINUTES} minutes.</p>"
+            "<p>If you did not request a password reset, you can ignore this email.</p>"
+            "<p>AI LearnMate Team</p>"
+            "</div>"
+        )
+    }
 
-    message["Subject"] = "AI LearnMate - Password Reset Code"
-    message["From"] = f"AI LearnMate <{SMTP_FROM_EMAIL}>"
-    message["To"] = email
-
-    message.set_content(f"""Hello,
-
-We received a request to reset your AI LearnMate password.
-
-Your verification code is:
-
-{code}
-
-This code expires in {RESET_CODE_EXPIRE_MINUTES} minutes.
-
-If you did not request a password reset, you can ignore this email.
-
-AI LearnMate Team
-""")
+    request = urllib.request.Request(
+        "https://api.resend.com/emails",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {RESEND_API_KEY}",
+            "Content-Type": "application/json",
+            "User-Agent": "AI-LearnMate"
+        },
+        method="POST"
+    )
 
     try:
+        with urllib.request.urlopen(request, timeout=25) as response:
+            response_body = response.read().decode("utf-8", errors="replace")
 
-        # Gmail port 465 uses SSL.
-        if SMTP_PORT == 465:
-
-            with smtplib.SMTP_SSL(
-                SMTP_HOST,
-                SMTP_PORT,
-                timeout=25
-            ) as server:
-
-                server.ehlo()
-
-                server.login(
-                    SMTP_EMAIL,
-                    SMTP_PASSWORD
+            if response.status not in (200, 201, 202):
+                print(
+                    "Resend rejected the email request. HTTP status:",
+                    response.status,
+                    flush=True
+                )
+                raise HTTPException(
+                    status_code=502,
+                    detail="Resend could not send the verification email. Check your Resend sender configuration."
                 )
 
-                server.send_message(message)
+            # Resend returns a message ID. Do not expose it or the API key.
+            try:
+                result = json.loads(response_body)
+            except (TypeError, ValueError):
+                result = {}
 
-        # Gmail port 587 uses STARTTLS.
-        else:
-
-            with smtplib.SMTP(
-                SMTP_HOST,
-                SMTP_PORT,
-                timeout=25
-            ) as server:
-
-                server.ehlo()
-                server.starttls()
-                server.ehlo()
-
-                server.login(
-                    SMTP_EMAIL,
-                    SMTP_PASSWORD
+            if not result.get("id"):
+                print(
+                    "Resend response did not contain an email ID.",
+                    flush=True
+                )
+                raise HTTPException(
+                    status_code=502,
+                    detail="The email provider did not confirm the email request."
                 )
 
-                server.send_message(message)
+        print("Password reset email accepted by Resend.", flush=True)
 
+    except urllib.error.HTTPError as error:
+        # Do not print provider response bodies; they may contain
+        # configuration details that should not be exposed in logs.
         print(
-            "Password reset email sent successfully.",
+            "Resend API returned HTTP status:",
+            error.code,
             flush=True
         )
-
-    except smtplib.SMTPAuthenticationError as error:
-
-        print(
-            "SMTP authentication failed:",
-            getattr(error, "smtp_code", "unknown"),
-            flush=True
-        )
-
         raise HTTPException(
             status_code=502,
-            detail="Gmail rejected the email login. Check SMTP_EMAIL and use a Google App Password in SMTP_PASSWORD."
+            detail="Resend could not send the verification email. Check your API key, sender address, and recipient restrictions."
         )
 
-    except smtplib.SMTPException as error:
-
+    except urllib.error.URLError as error:
         print(
-            "SMTP email sending failed:",
-            str(error),
+            "Could not connect to Resend:",
+            type(error.reason).__name__,
             flush=True
         )
-
         raise HTTPException(
             status_code=502,
-            detail="Unable to send verification email. Check your Gmail SMTP settings."
+            detail="Could not connect to the email service. Please try again later."
         )
 
-    except (OSError, TimeoutError) as error:
-
-        print(
-            "SMTP connection failed:",
-            type(error).__name__,
-            str(error),
-            flush=True
-        )
-
+    except TimeoutError:
+        print("Resend email request timed out.", flush=True)
         raise HTTPException(
             status_code=502,
-            detail="Could not connect to Gmail. Check your internet connection and SMTP settings."
+            detail="The email service timed out. Please try again."
         )
-
-
-# =====================================================
+    # =====================================================
 # REGISTER
 # =====================================================
 
@@ -675,11 +665,11 @@ def forgot_password(data: ForgotPasswordRequest):
                     detail=f"Please wait {wait_seconds} seconds before requesting another code."
                 )
 
-        # Do not create an OTP if SMTP is not configured.
-        if not SMTP_EMAIL or not SMTP_PASSWORD:
+        # Do not create an OTP if Resend is not configured.
+        if not RESEND_API_KEY:
             raise HTTPException(
                 status_code=500,
-                detail="Email service is not configured. Check SMTP_EMAIL and SMTP_PASSWORD in backend/.env."
+                detail="Email service is not configured. Add RESEND_API_KEY to backend/.env."
             )
 
         code = f"{secrets.randbelow(1000000):06d}"

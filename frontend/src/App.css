@@ -1910,12 +1910,52 @@ button[type="submit"]:hover,
 
 /* RESPONSIVE COLORS */
 
+
+/* RESPONSIVE COLORS + MOBILE SIDEBAR */
+
 @media (max-width: 760px) {
   .app-sidebar {
     background: #111a2b !important;
     border-color: #ffffff1c !important;
+
+    position: fixed;
+    top: 76px;
+    left: 0;
+    bottom: 0;
+    width: 260px;
+    z-index: 200;
+
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+  }
+
+  .app-sidebar.sidebar-open {
+    transform: translateX(0);
+  }
+
+  .app-main {
+    width: 100%;
+    max-width: 100%;
+    margin-left: 0;
+    padding-left: 15px;
+    padding-right: 15px;
+    box-sizing: border-box;
+  }
+
+  .dashboard {
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  .header {
+    padding: 12px 15px;
+  }
+
+  .header-brand {
+    gap: 10px;
   }
 }
+
 
 /* ==========================================
    MIDNIGHT AURORA — CREATIVE UI UPGRADE
