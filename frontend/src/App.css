@@ -3716,4 +3716,48 @@ body,
 .glacier-chat-theme textarea:focus-visible {
   outline: 2px solid var(--chat-accent);
   outline-offset: 3px;
+}/* =========================================
+   PAGE BACK / FORWARD NAVIGATION
+========================================= */
+
+.page-history-controls {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0 0 14px;
+}
+
+.page-history-controls button {
+  padding: 10px 20px;
+  border: 1px solid #d9cefa;
+  border-radius: 30px;
+  background: #ffffff;
+  color: #51418a;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.page-history-controls button:not(:disabled):hover {
+  background: #eeeaff;
+  border-color: #a995e8;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px rgba(75, 53, 145, 0.12);
+}
+
+.page-history-controls button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+@media (max-width: 600px) {
+  .page-history-controls button {
+    padding: 8px 15px;
+    font-size: 13px;
+  }
 }

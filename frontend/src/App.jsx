@@ -978,6 +978,8 @@ function detectChatIntent(message) {
   // Sidebar navigation
  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activePage, setActivePage] = useState("home");
+  const [pageHistory, setPageHistory] = useState(["home"]);
+const [historyIndex, setHistoryIndex] = useState(0);
 
   // ======================================
   // AUTHENTICATION
@@ -1055,11 +1057,38 @@ const [securityQuestionIds, setSecurityQuestionIds] = useState([]);
 
   // Navigation
   const navigateToPage = (page) => {
+  if (page === activePage) return;
+
+  const newHistory = pageHistory.slice(0, historyIndex + 1);
+  newHistory.push(page);
+
+  setPageHistory(newHistory);
+  setHistoryIndex(newHistory.length - 1);
   setActivePage(page);
   setSidebarOpen(false);
+
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
   const handleCardKeyDown = (e, page) => {
+    const goBack = () => {
+  if (historyIndex > 0) {
+    const newIndex = historyIndex - 1;
+    setHistoryIndex(newIndex);
+    setActivePage(pageHistory[newIndex]);
+    setSidebarOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+};
+
+const goForward = () => {
+  if (historyIndex < pageHistory.length - 1) {
+    const newIndex = historyIndex + 1;
+    setHistoryIndex(newIndex);
+    setActivePage(pageHistory[newIndex]);
+    setSidebarOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+};
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       navigateToPage(page);
@@ -3826,6 +3855,27 @@ setChatMessages((previous) => [
 </form>
             </section>
           )}
+
+          {/* PAGE BACK / FORWARD NAVIGATION */}
+<div className="page-history-controls">
+  <button
+    type="button"
+    onClick={goBack}
+    disabled={historyIndex === 0}
+    aria-label="Go to previous page"
+  >
+    ← Back
+  </button>
+
+  <button
+    type="button"
+    onClick={goForward}
+    disabled={historyIndex === pageHistory.length - 1}
+    aria-label="Go to next page"
+  >
+    Forward →
+  </button>
+</div>
 
           {/* HOME PAGE */}
           {activePage === "home" && (
