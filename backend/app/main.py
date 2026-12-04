@@ -1168,7 +1168,6 @@ def update_roadmap_progress(
         "completed_items": completed_items
     }
 
-
 @app.delete("/roadmaps/history/{roadmap_id}")
 def delete_roadmap_history(
     roadmap_id: str,
@@ -1196,7 +1195,128 @@ def delete_roadmap_history(
     return {
         "message": "Roadmap deleted."
     }
+# ==========================================
+# AI OVERALL PERFORMANCE ANALYSIS
+# ==========================================
 
+@app.post("/performance/analyze")
+def analyze_overall_performance(
+    current_user=Depends(get_current_user)
+):
+    check_gemini()
+
+    connection = get_db()
+
+    quizzes = connection.execute(
+        """
+        SELECT topic, score, total_questions,
+               questions_json, answers_json, created_at
+        FROM quiz_attempts
+        WHERE user_id = ? AND completed = 1
+        ORDER BY created_at DESC
+        LIMIT 20
+        """,
+        (current_user["id"],)
+    ).fetchall()
+
+    connection.close()
+
+    if not quizzes:
+        raise HTTPException(
+            status_code=400,
+            detail="Complete at least one quiz before requesting performance analysis."
+        )
+
+    quiz_data = []
+
+    for quiz in quizzes:
+        quiz_data.append({
+            "topic": quiz["topic"],
+            "score": quiz["score"],
+            "total_questions": quiz["total_questions"],
+            "questions": parse_json(
+                quiz["questions_json"], []
+            ),
+            "answers": parse_json(
+                quiz["answers_json"], []
+            ),
+            "date": quiz["created_at"]
+        })
+
+    prompt = f"""
+You are an expert AI learning and performance analyst.
+
+Analyze this student's actual completed quiz history.
+
+QUIZ HISTORY:
+{json.dumps(quiz_data, ensure_ascii=False)}
+
+Provide a personalized overall performance analysis.
+
+Identify:
+1. Overall learning performance.
+2. Strong subjects and concepts.
+3. Weak subjects and concepts.
+4. Repeated mistakes or learning patterns.
+5. Specific recommendations for improvement.
+6. A practical personalized study plan.
+7. The most important topic to focus on next.
+8. Encouraging feedback.
+
+Base every observation strictly on the supplied quiz history.
+Do not invent scores, mistakes, or learning patterns.
+
+Return ONLY valid JSON in this format:
+
+{{
+    "overall_summary": "Overall performance summary",
+    "strengths": [
+        "Identified strength"
+    ],
+    "improvement_areas": [
+        {{
+            "topic": "Topic name",
+            "reason": "Evidence-based explanation",
+            "recommendation": "What the student should do"
+        }}
+    ],
+    "learning_patterns": [
+        "Observed learning pattern"
+    ],
+    "personalized_plan": [
+        {{
+            "step": "Study action",
+            "reason": "Why this action will help"
+        }}
+    ],
+    "next_focus": "Recommended next topic",
+    "encouragement": "Personalized encouraging message"
+}}
+"""
+
+    try:
+        response = client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=prompt,
+            config={
+                "response_mime_type": "application/json"
+            }
+        )
+
+        analysis = json.loads(response.text)
+
+        return {
+            "quiz_count": len(quizzes),
+            "analysis": analysis
+        }
+
+    except Exception as error:
+        print("Overall performance analysis error:", error)
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to generate performance analysis. Please try again."
+        )
 
 @app.delete("/roadmaps/history")
 def clear_roadmap_history(current_user=Depends(get_current_user)):

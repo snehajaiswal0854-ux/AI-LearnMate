@@ -1069,8 +1069,8 @@ const [securityQuestionIds, setSecurityQuestionIds] = useState([]);
 
   window.scrollTo({ top: 0, behavior: "smooth" });
 };
-  const handleCardKeyDown = (e, page) => {
-    const goBack = () => {
+  
+const goBack = () => {
   if (historyIndex > 0) {
     const newIndex = historyIndex - 1;
     setHistoryIndex(newIndex);
@@ -1089,11 +1089,14 @@ const goForward = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 };
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      navigateToPage(page);
-    }
-  };
+
+const handleCardKeyDown = (e, page) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    navigateToPage(page);
+  }
+};
+
 
   // Doubt Solver
   const [question, setQuestion] = useState("");
