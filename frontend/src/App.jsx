@@ -4003,6 +4003,40 @@ setChatMessages((previous) => [
   </article>
 
 </section>
+
+
+{/* ======================================
+    AI PERFORMANCE ANALYSIS
+====================================== */}
+<section className="ai-performance-section">
+  <div className="ai-performance-card">
+    <div className="ai-performance-content">
+      <span className="ai-performance-label">
+        ✦ YOUR PERSONAL AI INSIGHT
+      </span>
+
+      <h2>AI Performance Analysis</h2>
+
+      <p>
+        Discover your learning strengths, identify improvement
+        areas, and get a personalized study plan powered by AI.
+      </p>
+
+      <button
+        type="button"
+        className="ai-performance-button"
+        onClick={() => navigateToPage("performance-analysis")}
+      >
+        Explore Analysis <span aria-hidden="true">→</span>
+      </button>
+    </div>
+
+    <div className="ai-performance-icon" aria-hidden="true">
+      ✧
+    </div>
+  </div>
+</section>
+
 {/* ======================================
     LEARNING STREAK AND WEEKLY PROGRESS
 ====================================== */}
