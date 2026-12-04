@@ -356,6 +356,9 @@ function ChatQuizCard({ quizData, token, onCompleted }) {
   const [finished, setFinished] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [analysis, setAnalysis] = useState(null);
+const [analyzing, setAnalyzing] = useState(false);
+const [analysisError, setAnalysisError] = useState("");
 
   const currentQuestion = questions[questionIndex];
 
@@ -474,6 +477,39 @@ function ChatQuizCard({ quizData, token, onCompleted }) {
       setSaving(false);
     }
   };
+  const handleAnalyzeQuiz = async () => {
+    if (!quizData.quiz_id || analyzing) return;
+
+    setAnalyzing(true);
+    setAnalysisError("");
+
+    try {
+      const response = await fetch(
+        `${API_URL}/quiz/history/${quizData.quiz_id}/analyze`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.detail || "Unable to analyse quiz."
+        );
+      }
+
+      setAnalysis(data.analysis);
+    } catch (error) {
+      setAnalysisError(error.message);
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
 
   if (!questions.length) return null;
 
@@ -507,6 +543,68 @@ function ChatQuizCard({ quizData, token, onCompleted }) {
           {saveError && (
             <p className="error">{saveError}</p>
           )}
+          <button
+  type="button"
+  onClick={handleAnalyzeQuiz}
+  disabled={saving || analyzing || !quizData.quiz_id}
+>
+  {analyzing
+    ? "Analysing your performance..."
+    : "✨ Analyse My Learning"}
+</button>
+
+{analysisError && (
+  <p className="error">{analysisError}</p>
+)}
+{analysis && (
+  <div className="chat-ai-analysis">
+
+    <h3>🧠 Your Learning Analysis</h3>
+
+    <h4>💪 Your Strengths</h4>
+    <ul>
+      {(analysis.strengths || []).map((item, index) => (
+        <li key={index}>{item}</li>
+      ))}
+    </ul>
+
+    <h4>📚 Topics to Improve</h4>
+
+    {analysis.weak_topics?.length > 0 ? (
+      analysis.weak_topics.map((item, index) => (
+        <div key={index}>
+          <h4>{item.concept}</h4>
+          <p><strong>Why practise:</strong> {item.reason}</p>
+          <p><strong>Personalized lesson:</strong> {item.lesson}</p>
+        </div>
+      ))
+    ) : (
+      <p>🎉 Excellent! You have mastered all the tested concepts.</p>
+    )}
+
+    <h4>🎯 Targeted Practice</h4>
+
+    {analysis.practice_questions?.map((item, index) => (
+      <div key={index}>
+        <p><strong>{index + 1}. {item.question}</strong></p>
+        <ul>
+          {item.options?.map((option, optionIndex) => (
+            <li key={optionIndex}>{option}</li>
+          ))}
+        </ul>
+        <p><strong>Answer:</strong> {item.correct_answer}</p>
+        <p><strong>Explanation:</strong> {item.explanation}</p>
+      </div>
+    ))}
+
+    <h4>💬 Overall Feedback</h4>
+    <p>{analysis.overall_feedback}</p>
+
+  </div>
+)}
+
+
+
         </div>
       ) : (
         <>
