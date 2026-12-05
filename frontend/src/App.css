@@ -3858,3 +3858,1167 @@ body,
     display: none;
   }
 }
+
+/* ======================================
+   AI MISTAKE-TO-MASTERY
+   BURGUNDY + ROSE GOLD
+====================================== */
+
+.mistake-mastery-section {
+  width: 100%;
+  margin: 28px 0;
+}
+
+.mistake-mastery-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  min-height: 220px;
+  padding: 34px 40px;
+  border-radius: 24px;
+  background: linear-gradient(
+    125deg,
+    #351522,
+    #63283E 62%,
+    #482033
+  );
+  border: 1px solid rgba(214, 160, 154, 0.5);
+  box-shadow: 0 12px 30px rgba(53, 21, 34, 0.2);
+  color: #FFF4F0;
+}
+
+.mistake-mastery-content {
+  position: relative;
+  z-index: 1;
+  max-width: 650px;
+}
+
+.mistake-mastery-label {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: #E8B6A9;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.mistake-mastery-content h2 {
+  margin: 0 0 12px;
+  color: #FFF4F0;
+  font-size: 27px;
+  font-weight: 750;
+}
+
+.mistake-mastery-content p {
+  max-width: 570px;
+  margin: 0 0 22px;
+  color: #F1D8D3;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.mistake-mastery-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 22px;
+  border: 1px solid #E8B6A9;
+  border-radius: 30px;
+  background: linear-gradient(
+    135deg,
+    #E8B6A9,
+    #C88F85
+  );
+  color: #351522;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mistake-mastery-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 18px rgba(232, 182, 169, 0.35);
+}
+
+.mistake-mastery-icon {
+  color: #E8B6A9;
+  font-size: 100px;
+  line-height: 1;
+  opacity: 0.9;
+  text-shadow: 0 0 28px rgba(232, 182, 169, 0.4);
+}
+
+@media (max-width: 760px) {
+  .mistake-mastery-card {
+    min-height: auto;
+    padding: 26px 22px;
+  }
+
+  .mistake-mastery-content h2 {
+    font-size: 22px;
+  }
+
+  .mistake-mastery-icon {
+    display: none;
+  }
+}
+
+/* ======================================
+   MISTAKE-TO-MASTERY DEDICATED PAGE
+====================================== */
+
+.mistake-mastery-page {
+  width: 100%;
+  padding: 24px;
+  border-radius: 22px;
+  background: #FFF9F7;
+  color: #351522;
+}
+
+.mistake-page-heading {
+  margin-bottom: 28px;
+  padding: 30px;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #351522, #702C40);
+}
+
+.mistake-page-heading h2 {
+  margin: 12px 0;
+  color: #FFF4F0;
+  font-size: 30px;
+}
+
+.mistake-page-heading p {
+  margin: 0;
+  color: #F1D8D3;
+  line-height: 1.7;
+}
+
+.mistake-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 30px;
+}
+
+.mistake-overview-card {
+  padding: 22px;
+  border: 1px solid #E8C9C5;
+  border-radius: 18px;
+  background: #FFF0ED;
+}
+
+.mistake-overview-card span {
+  display: block;
+  color: #80505A;
+  font-size: 14px;
+}
+
+.mistake-overview-card strong {
+  display: block;
+  margin-top: 10px;
+  color: #702C40;
+  font-size: 32px;
+}
+
+.mistake-history-heading {
+  margin-bottom: 20px;
+}
+
+.mistake-history-heading h3 {
+  margin-bottom: 6px;
+  color: #351522;
+  font-size: 22px;
+}
+
+.mistake-history-heading p {
+  color: #80505A;
+}
+
+.mistake-list {
+  display: grid;
+  gap: 18px;
+}
+
+.mistake-item-card {
+  padding: 24px;
+  border: 1px solid #E8D2CF;
+  border-radius: 18px;
+  background: #FFFFFF;
+  box-shadow: 0 5px 18px rgba(53, 21, 34, 0.05);
+}
+
+.mistake-topic {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: #F8E6E2;
+  color: #702C40;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mistake-item-card h4 {
+  margin: 16px 0;
+  color: #351522;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.mistake-answer,
+.mastery-correct-answer,
+.mistake-explanation {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+}
+
+.mistake-answer {
+  background: #FFF0ED;
+  color: #803D42;
+}
+
+.mastery-correct-answer {
+  background: #F8E9E5;
+  color: #702C40;
+}
+
+.mistake-explanation {
+  background: #FDF5F1;
+  color: #563B40;
+}
+
+.mistake-answer strong,
+.mastery-correct-answer strong,
+.mistake-explanation strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.mistake-answer p,
+.mastery-correct-answer p,
+.mistake-explanation p {
+  margin: 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.mistake-empty-state {
+  padding: 35px 24px;
+  border: 1px dashed #C88F85;
+  border-radius: 18px;
+  background: #FFF0ED;
+  text-align: center;
+}
+
+.mistake-empty-state h3 {
+  color: #702C40;
+}
+
+.mistake-empty-state p {
+  color: #80505A;
+  line-height: 1.7;
+}
+
+@media (max-width: 760px) {
+  .mistake-mastery-page {
+    padding: 14px;
+  }
+
+  .mistake-page-heading {
+    padding: 22px;
+  }
+
+  .mistake-page-heading h2 {
+    font-size: 24px;
+  }
+
+  .mistake-overview-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mistake-item-card {
+    padding: 18px;
+  }
+}
+
+/* ======================================
+   AI WHAT-IF SIMULATION LAB
+   OBSIDIAN + ELECTRIC LIME + SILVER
+====================================== */
+
+.simulation-lab-section {
+  width: 100%;
+  margin: 28px 0;
+}
+
+.simulation-lab-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  min-height: 220px;
+  padding: 34px 40px;
+  border-radius: 24px;
+  background: linear-gradient(
+    125deg,
+    #191D22,
+    #292F35 62%,
+    #111519
+  );
+  border: 1px solid rgba(198, 240, 74, 0.55);
+  box-shadow: 0 12px 30px rgba(17, 21, 25, 0.22);
+  color: #F7F8F5;
+}
+
+.simulation-lab-content {
+  position: relative;
+  z-index: 1;
+  max-width: 650px;
+}
+
+.simulation-lab-label {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: #C6F04A;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.simulation-lab-content h2 {
+  margin: 0 0 12px;
+  color: #F7F8F5;
+  font-size: 27px;
+  font-weight: 750;
+}
+
+.simulation-lab-content p {
+  max-width: 570px;
+  margin: 0 0 22px;
+  color: #DDE2E8;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.simulation-lab-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 22px;
+  border: 1px solid #C6F04A;
+  border-radius: 30px;
+  background: linear-gradient(
+    135deg,
+    #D5F77A,
+    #C6F04A
+  );
+  color: #191D22;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.simulation-lab-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 20px rgba(198, 240, 74, 0.3);
+}
+
+.simulation-lab-icon {
+  color: #C6F04A;
+  font-size: 100px;
+  line-height: 1;
+  opacity: 0.9;
+  text-shadow: 0 0 28px rgba(198, 240, 74, 0.4);
+}
+
+@media (max-width: 760px) {
+  .simulation-lab-card {
+    min-height: auto;
+    padding: 26px 22px;
+  }
+
+  .simulation-lab-content h2 {
+    font-size: 22px;
+  }
+
+  .simulation-lab-icon {
+    display: none;
+  }
+}
+
+/* ======================================
+   AI WHAT-IF SIMULATION LAB PAGE
+   OBSIDIAN + ELECTRIC LIME + SILVER
+====================================== */
+
+.simulation-page {
+  width: 100%;
+  padding: 24px;
+  border-radius: 22px;
+  background: #F7F8F5;
+  color: #191D22;
+}
+
+.simulation-page-hero {
+  padding: 32px;
+  margin-bottom: 24px;
+  border-radius: 22px;
+  background: linear-gradient(125deg, #191D22, #292F35);
+  border: 1px solid #C6F04A;
+}
+
+.simulation-page-label {
+  color: #C6F04A;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.simulation-page-hero h2 {
+  color: #F7F8F5;
+  font-size: 30px;
+  margin: 14px 0 10px;
+}
+
+.simulation-page-hero p {
+  color: #DDE2E8;
+  line-height: 1.7;
+  margin: 0;
+}
+
+.simulation-subject-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.simulation-subject {
+  padding: 12px 20px;
+  border: 1px solid #CFD4D8;
+  border-radius: 30px;
+  background: #FFFFFF;
+  color: #343A40;
+  font-weight: 650;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.simulation-subject:hover {
+  border-color: #9DBD35;
+}
+
+.simulation-subject.active {
+  background: #191D22;
+  border-color: #C6F04A;
+  color: #C6F04A;
+}
+
+.simulation-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  gap: 22px;
+  margin-bottom: 24px;
+}
+
+.simulation-controls,
+.simulation-result {
+  padding: 26px;
+  border: 1px solid #DDE2E8;
+  border-radius: 20px;
+  background: #FFFFFF;
+  box-shadow: 0 7px 22px rgba(25, 29, 34, .05);
+}
+
+.simulation-controls h3 {
+  margin: 0 0 10px;
+  color: #191D22;
+  font-size: 21px;
+}
+
+.simulation-controls p {
+  color: #626A72;
+  line-height: 1.65;
+}
+
+.simulation-controls label {
+  display: block;
+  margin-top: 22px;
+  margin-bottom: 10px;
+  color: #343A40;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.simulation-controls label strong {
+  color: #71931B;
+}
+
+.simulation-controls input[type="range"] {
+  width: 100%;
+  accent-color: #9DC52F;
+  cursor: pointer;
+}
+
+.simulation-formula {
+  margin-top: 26px !important;
+  padding: 14px;
+  border-radius: 12px;
+  background: #F0F4E5;
+  color: #40531B !important;
+  font-weight: 650;
+}
+
+.simulation-result {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  background: linear-gradient(145deg, #191D22, #292F35);
+  border-color: #718B35;
+  color: #F7F8F5;
+}
+
+.simulation-result > span:first-child {
+  color: #C6F04A;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.simulation-result strong {
+  margin: 20px 0 8px;
+  color: #C6F04A;
+  font-size: clamp(38px, 5vw, 58px);
+  line-height: 1.1;
+}
+
+.simulation-result > span:not(:first-child) {
+  color: #DDE2E8;
+  font-size: 14px;
+}
+
+.simulation-result p {
+  max-width: 360px;
+  margin: 24px 0 0;
+  color: #DDE2E8;
+  line-height: 1.7;
+}
+
+.simulation-footer-note {
+  padding: 18px;
+  border: 1px solid #D7E6A9;
+  border-radius: 14px;
+  background: #F0F4E5;
+  color: #40531B;
+  line-height: 1.6;
+}
+
+.simulation-footer-note span {
+  color: #779B20;
+  margin-right: 8px;
+}
+
+@media (max-width: 760px) {
+  .simulation-page {
+    padding: 14px;
+  }
+
+  .simulation-page-hero {
+    padding: 22px;
+  }
+
+  .simulation-page-hero h2 {
+    font-size: 24px;
+  }
+
+  .simulation-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .simulation-result {
+    min-height: 230px;
+  }
+
+  .simulation-subject {
+    flex: 1 1 auto;
+  }
+}
+
+/* ======================================
+   SIMULATION GRAPHS & AI EXPLANATIONS
+====================================== */
+
+.simulation-analysis-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  gap: 22px;
+  margin: 26px 0;
+}
+
+.simulation-chart-card,
+.simulation-explanation-card {
+  padding: 26px;
+  border: 1px solid #DDE2E8;
+  border-radius: 20px;
+  background: #FFFFFF;
+  box-shadow: 0 7px 22px rgba(25, 29, 34, .05);
+}
+
+.simulation-section-label {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: #789B24;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.7px;
+}
+
+.simulation-chart-card h3,
+.simulation-explanation-card h3 {
+  margin: 0 0 12px;
+  color: #191D22;
+  font-size: 20px;
+}
+
+.simulation-chart-card > p {
+  color: #687078;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.simulation-chart {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  margin: 18px auto;
+  overflow: visible;
+}
+
+.simulation-chart-caption {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #F0F4E5;
+  color: #52652A !important;
+  font-size: 13px !important;
+  line-height: 1.65;
+}
+
+.simulation-explanation-card ol {
+  display: grid;
+  gap: 14px;
+  padding-left: 23px;
+  margin: 22px 0;
+  color: #515A61;
+  line-height: 1.7;
+}
+
+.simulation-explanation-card li {
+  padding-left: 5px;
+}
+
+.simulation-explanation-card li strong {
+  color: #66891D;
+  overflow-wrap: anywhere;
+}
+
+.simulation-explanation-note {
+  margin: 20px 0 0;
+  padding: 14px;
+  border-left: 3px solid #A9D13D;
+  border-radius: 8px;
+  background: #F0F4E5;
+  color: #52652A;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+@media (max-width: 900px) {
+  .simulation-analysis-section {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .simulation-chart-card,
+  .simulation-explanation-card {
+    padding: 19px;
+  }
+
+  .simulation-chart-card h3,
+  .simulation-explanation-card h3 {
+    font-size: 18px;
+  }
+}
+
+/* ======================================
+   GEMINI AI SIMULATION TUTOR
+====================================== */
+
+.simulation-ai-tutor {
+  margin: 26px 0;
+  padding: 28px;
+  border: 1px solid rgba(198, 240, 74, 0.5);
+  border-radius: 22px;
+  background: linear-gradient(135deg, #191D22, #292F35);
+  color: #F7F8F5;
+  box-shadow: 0 10px 28px rgba(25, 29, 34, 0.12);
+}
+
+.simulation-ai-heading h3 {
+  margin: 8px 0;
+  color: #F7F8F5;
+  font-size: 23px;
+}
+
+.simulation-ai-heading p {
+  max-width: 650px;
+  color: #DDE2E8;
+  line-height: 1.7;
+}
+
+.simulation-ai-explain-button {
+  margin: 16px 0;
+  padding: 13px 22px;
+  border: 1px solid #C6F04A;
+  border-radius: 30px;
+  background: #C6F04A;
+  color: #191D22;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.simulation-ai-explain-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.simulation-ai-question-form {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.simulation-ai-question-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 17px;
+  border: 1px solid #59636D;
+  border-radius: 12px;
+  outline: none;
+  background: #FFFFFF;
+  color: #191D22;
+}
+
+.simulation-ai-question-form input:focus {
+  border-color: #C6F04A;
+}
+
+.simulation-ai-question-form button {
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 12px;
+  background: #C6F04A;
+  color: #191D22;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.simulation-ai-question-form button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.simulation-ai-error {
+  margin-top: 14px;
+  color: #FFB4A9;
+}
+
+.simulation-ai-response-card {
+  margin-top: 22px;
+  padding: 22px;
+  border: 1px solid #59636D;
+  border-radius: 16px;
+  background: #F7F8F5;
+  color: #191D22;
+}
+
+.simulation-ai-response-card h4 {
+  margin: 0 0 14px;
+  color: #536F17;
+  font-size: 18px;
+}
+
+.simulation-ai-response {
+  color: #343A40;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .simulation-ai-tutor {
+    padding: 19px;
+  }
+
+  .simulation-ai-question-form {
+    flex-direction: column;
+  }
+
+  .simulation-ai-question-form button {
+    width: 100%;
+  }
+}
+
+/* ======================================
+   WHAT-IF SCENARIO COMPARISON
+====================================== */
+
+.simulation-comparison {
+  margin: 26px 0;
+  padding: 28px;
+  border: 1px solid #DDE2E8;
+  border-radius: 22px;
+  background: #FFFFFF;
+}
+
+.simulation-comparison-heading h3 {
+  color: #191D22;
+  font-size: 22px;
+  margin: 8px 0;
+}
+
+.simulation-comparison-heading p {
+  color: #626A72;
+  line-height: 1.7;
+}
+
+.simulation-save-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 22px 0;
+}
+
+.simulation-save-actions button {
+  padding: 12px 20px;
+  border: 1px solid #C6F04A;
+  border-radius: 12px;
+  background: #191D22;
+  color: #C6F04A;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.simulation-save-actions button:hover {
+  background: #30383D;
+}
+
+.simulation-scenario-message {
+  color: #526F19;
+  font-size: 14px;
+}
+
+.simulation-scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.simulation-scenario-card {
+  padding: 22px;
+  border: 1px solid #DDE2E8;
+  border-radius: 18px;
+  background: #F7F8F5;
+}
+
+.simulation-scenario-card > span {
+  color: #779B20;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.simulation-scenario-card h4 {
+  color: #191D22;
+  font-size: 19px;
+  margin: 14px 0 5px;
+}
+
+.simulation-scenario-card p {
+  color: #687078;
+  line-height: 1.6;
+}
+
+.simulation-scenario-result {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 18px;
+  margin: 16px 0;
+  border-radius: 14px;
+  background: #191D22;
+}
+
+.simulation-scenario-result strong {
+  color: #C6F04A;
+  font-size: 30px;
+}
+
+.simulation-scenario-result span {
+  color: #DDE2E8;
+  font-size: 13px;
+}
+
+.simulation-scenario-variables {
+  display: grid;
+  gap: 10px;
+}
+
+.simulation-scenario-variables div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #626A72;
+  font-size: 14px;
+}
+
+.simulation-scenario-variables strong {
+  color: #191D22;
+  overflow-wrap: anywhere;
+}
+
+.simulation-scenario-empty {
+  padding: 15px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  font-size: 14px;
+}
+
+.simulation-comparison-result {
+  margin-top: 22px;
+  padding: 22px;
+  border: 1px solid #C6F04A;
+  border-radius: 16px;
+  background: #191D22;
+}
+
+.simulation-comparison-result h4 {
+  color: #C6F04A;
+  margin: 0 0 12px;
+}
+
+.simulation-comparison-result > strong {
+  display: block;
+  color: #FFFFFF;
+  font-size: 32px;
+  margin-bottom: 10px;
+}
+
+.simulation-comparison-result p {
+  color: #DDE2E8;
+  line-height: 1.7;
+}
+
+.simulation-clear-button {
+  margin-top: 18px;
+  padding: 10px 16px;
+  border: 1px solid #AAB1B7;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #343A40;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .simulation-comparison {
+    padding: 19px;
+  }
+
+  .simulation-scenario-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .simulation-save-actions button {
+    flex: 1 1 100%;
+  }
+}
+
+/* ======================================
+   AI PERFORMANCE ANALYSIS PAGE
+   EMERALD + CHAMPAGNE GOLD
+====================================== */
+
+.performance-analysis-page {
+  width: 100%;
+  padding: 24px;
+  border-radius: 22px;
+  background: #F7FAF7;
+  color: #183F32;
+}
+
+.performance-page-heading {
+  padding: 32px;
+  margin-bottom: 26px;
+  border: 1px solid #D8C69B;
+  border-radius: 22px;
+  background: linear-gradient(125deg, #123E31, #205B45);
+}
+
+.performance-page-heading h2 {
+  margin: 12px 0;
+  color: #FFFDF5;
+  font-size: 30px;
+}
+
+.performance-page-heading p {
+  max-width: 650px;
+  color: #E7E9D9;
+  line-height: 1.7;
+}
+
+.performance-page-heading .ai-performance-label {
+  color: #E8D29B;
+}
+
+.performance-page-heading .ai-performance-button {
+  margin-top: 12px;
+  border: 1px solid #E8D29B;
+  background: linear-gradient(135deg, #F0DDAA, #D7B96F);
+  color: #263E30;
+}
+
+.performance-summary-card,
+.performance-result-card {
+  padding: 24px;
+  border: 1px solid #DCE7DD;
+  border-radius: 18px;
+  background: #FFFFFF;
+  box-shadow: 0 6px 20px rgba(24, 63, 50, 0.05);
+}
+
+.performance-summary-card {
+  margin-bottom: 20px;
+  border-top: 4px solid #205B45;
+}
+
+.performance-summary-card h3,
+.performance-result-card h3 {
+  margin: 0 0 14px;
+  color: #205B45;
+  font-size: 19px;
+}
+
+.performance-summary-card p,
+.performance-result-card p {
+  color: #56675D;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.performance-summary-card span {
+  color: #967D45;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.performance-result-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.performance-result-card h4 {
+  color: #345A46;
+  margin-bottom: 8px;
+}
+
+.performance-detail-item {
+  padding: 14px;
+  margin-top: 12px;
+  border-radius: 12px;
+  background: #F2F7F1;
+}
+
+.performance-detail-item strong {
+  color: #9A7B36;
+}
+
+.performance-focus-card {
+  margin-top: 20px;
+  padding: 25px;
+  border: 1px solid #D8C69B;
+  border-radius: 18px;
+  background: #F5F0E3;
+}
+
+.performance-focus-card h3 {
+  color: #205B45;
+}
+
+.performance-focus-card p {
+  color: #345A46;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.performance-focus-card strong {
+  display: block;
+  margin-top: 14px;
+  color: #967D45;
+  line-height: 1.7;
+}
+
+.performance-loading,
+.performance-error {
+  padding: 20px;
+  margin: 18px 0;
+  border-radius: 14px;
+  line-height: 1.6;
+}
+
+.performance-loading {
+  background: #EEF5EF;
+  color: #205B45;
+}
+
+.performance-error {
+  border: 1px solid #E6BDB5;
+  background: #FFF1EE;
+  color: #953F37;
+}
+
+@media (max-width: 760px) {
+  .performance-analysis-page {
+    padding: 14px;
+  }
+
+  .performance-page-heading {
+    padding: 22px;
+  }
+
+  .performance-page-heading h2 {
+    font-size: 24px;
+  }
+
+  .performance-result-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .performance-summary-card,
+  .performance-result-card {
+    padding: 18px;
+  }
+}

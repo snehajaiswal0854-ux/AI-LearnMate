@@ -192,7 +192,6 @@ ${history || "No previous questions."}
 Student's question:
 ${studentQuestion}
 `;
-
     try {
       const response = await fetch(`${API_URL}/ask`, {
         method: "POST",
@@ -980,6 +979,245 @@ function detectChatIntent(message) {
   const [activePage, setActivePage] = useState("home");
   const [pageHistory, setPageHistory] = useState(["home"]);
 const [historyIndex, setHistoryIndex] = useState(0);
+// ======================================
+// AI PERFORMANCE ANALYSIS
+// ======================================
+
+const [performanceAnalysis, setPerformanceAnalysis] = useState(null);
+const [performanceAnalysisLoading, setPerformanceAnalysisLoading] = useState(false);
+const [performanceAnalysisError, setPerformanceAnalysisError] = useState("");
+  // ======================================
+  // AI WHAT-IF SIMULATION LAB
+  // ======================================
+
+  const [simulationSubject, setSimulationSubject] = useState("physics");
+
+  // Physics: Newton's second law
+  const [simulationForce, setSimulationForce] = useState(20);
+  const [simulationMass, setSimulationMass] = useState(5);
+
+  // Mathematics: linear equation y = mx + c
+  const [simulationSlope, setSimulationSlope] = useState(2);
+  const [simulationIntercept, setSimulationIntercept] = useState(1);
+  const [simulationX, setSimulationX] = useState(5);
+
+  // Economics: illustrative price-demand model
+  const [simulationPrice, setSimulationPrice] = useState(40);
+  const [simulationBaseDemand, setSimulationBaseDemand] = useState(100);
+  const [simulationSensitivity, setSimulationSensitivity] = useState(1);
+
+  // ======================================
+  // SIMULATION AI TUTOR
+  // ======================================
+
+  const [simulationAIExplanation, setSimulationAIExplanation] = useState("");
+  const [simulationAIQuestion, setSimulationAIQuestion] = useState("");
+  const [simulationAIHistory, setSimulationAIHistory] = useState([]);
+  const [simulationAILoading, setSimulationAILoading] = useState(false);
+  const [simulationAIError, setSimulationAIError] = useState("");
+  const [simulationScenarioA, setSimulationScenarioA] = useState(null);
+const [simulationScenarioB, setSimulationScenarioB] = useState(null);
+const [simulationScenarioMessage, setSimulationScenarioMessage] = useState("");
+
+  // ======================================
+  // ASK GEMINI ABOUT THE SIMULATION
+  // ======================================
+
+  const askSimulationAI = async (questionOverride = "") => {
+    const question =
+      (questionOverride || simulationAIQuestion).trim() ||
+      "Explain this experiment step by step.";
+
+    if (!token) {
+      setSimulationAIError("Please sign in to use the AI Tutor.");
+      return;
+    }
+
+    let experiment = "";
+    let variables = {};
+    let result = "";
+
+    if (simulationSubject === "physics") {
+      experiment = "Newton's Second Law: relationship between force, mass and acceleration";
+
+      variables = {
+        force_newtons: simulationForce,
+        mass_kg: simulationMass,
+      };
+
+      result =
+        `Acceleration = Force / Mass = ${simulationForce} / ${simulationMass} = ${(simulationForce / simulationMass).toFixed(2)} m/s²`;
+    } else if (simulationSubject === "mathematics") {
+      experiment = "Linear equation explorer: y = mx + c";
+
+      variables = {
+        slope: simulationSlope,
+        intercept: simulationIntercept,
+        x_value: simulationX,
+      };
+
+      result =
+        `y = (${simulationSlope} × ${simulationX}) + (${simulationIntercept}) = ${simulationSlope * simulationX + simulationIntercept}`;
+    } else {
+      experiment = "Simplified linear price-demand model";
+
+      const demand = Math.max(
+        0,
+        Math.round(
+          simulationBaseDemand -
+          simulationSensitivity * (simulationPrice - 40)
+        )
+      );
+
+      variables = {
+        price: simulationPrice,
+        base_demand: simulationBaseDemand,
+        price_sensitivity: simulationSensitivity,
+        reference_price: 40,
+      };
+
+      result = `Modeled demand = ${demand} units using the simplified linear demand formula.`;
+    }
+
+    setSimulationAILoading(true);
+    setSimulationAIError("");
+
+    try {
+      const response = await fetch(
+        `${API_URL}/simulation/explain`,
+        {
+          method: "POST",
+          headers: authHeaders(),
+          body: JSON.stringify({
+            subject: simulationSubject,
+            experiment,
+            variables,
+            result,
+            user_question: question,
+            conversation_history: simulationAIHistory,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.detail || "Unable to generate the AI explanation."
+        );
+      }
+
+      if (!data.explanation) {
+        throw new Error("The AI returned an empty explanation.");
+      }
+
+      setSimulationAIExplanation(data.explanation);
+
+      setSimulationAIHistory((previous) => [
+        ...previous,
+        { role: "student", content: question },
+        { role: "assistant", content: data.explanation },
+      ].slice(-16));
+
+      setSimulationAIQuestion("");
+
+    } catch (error) {
+      setSimulationAIError(error.message);
+    } finally {
+      setSimulationAILoading(false);
+    }
+  };
+
+  // ======================================
+  // SAVE AND COMPARE SIMULATION SCENARIOS
+  // ======================================
+
+  const getSimulationSnapshot = () => {
+    if (simulationSubject === "physics") {
+      return {
+        subject: "Physics",
+        experiment: "Newton's Second Law",
+        variables: {
+          force: simulationForce,
+          mass: simulationMass,
+        },
+        result: Number(
+          (simulationForce / simulationMass).toFixed(2)
+        ),
+        resultLabel: "Acceleration",
+        unit: "m/s²",
+      };
+    }
+
+    if (simulationSubject === "mathematics") {
+      return {
+        subject: "Mathematics",
+        experiment: "Linear Equation",
+        variables: {
+          slope: simulationSlope,
+          intercept: simulationIntercept,
+          x: simulationX,
+        },
+        result:
+          simulationSlope * simulationX + simulationIntercept,
+        resultLabel: "Calculated Y",
+        unit: "",
+      };
+    }
+
+    return {
+      subject: "Economics",
+      experiment: "Simplified Price-Demand Model",
+      variables: {
+        price: simulationPrice,
+        baseDemand: simulationBaseDemand,
+        sensitivity: simulationSensitivity,
+      },
+      result: Math.max(
+        0,
+        Math.round(
+          simulationBaseDemand -
+            simulationSensitivity * (simulationPrice - 40)
+        )
+      ),
+      resultLabel: "Modeled Demand",
+      unit: "units",
+    };
+  };
+
+  const saveSimulationScenario = (slot) => {
+    const snapshot = getSimulationSnapshot();
+
+    const otherScenario =
+      slot === "A" ? simulationScenarioB : simulationScenarioA;
+
+    if (
+      otherScenario &&
+      otherScenario.subject !== snapshot.subject
+    ) {
+      setSimulationScenarioMessage(
+        "Please compare experiments from the same subject."
+      );
+      return;
+    }
+
+    if (slot === "A") {
+      setSimulationScenarioA(snapshot);
+    } else {
+      setSimulationScenarioB(snapshot);
+    }
+
+    setSimulationScenarioMessage(
+      `Scenario ${slot} saved successfully.`
+    );
+  };
+
+  const clearSimulationScenarios = () => {
+    setSimulationScenarioA(null);
+    setSimulationScenarioB(null);
+    setSimulationScenarioMessage("Both scenarios cleared.");
+  };
+
 
   // ======================================
   // AUTHENTICATION
@@ -1432,6 +1670,49 @@ const handleChangePassword = async (e) => {
       loadProgress(),
     ]);
   };
+
+// ======================================
+// GENERATE AI PERFORMANCE ANALYSIS
+// ======================================
+
+const loadPerformanceAnalysis = async () => {
+  if (!token) {
+    setPerformanceAnalysisError("Please sign in to continue.");
+    return;
+  }
+
+  setPerformanceAnalysisLoading(true);
+  setPerformanceAnalysisError("");
+
+  try {
+    const response = await fetch(
+      `${API_URL}/performance/analyze`,
+      {
+        method: "POST",
+        headers: authHeaders(),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.detail || "Unable to generate performance analysis."
+      );
+    }
+
+    if (!data.analysis) {
+      throw new Error("Analysis data was not returned.");
+    }
+
+    setPerformanceAnalysis(data);
+  } catch (error) {
+    setPerformanceAnalysisError(error.message);
+  } finally {
+    setPerformanceAnalysisLoading(false);
+  }
+};
+
 
   useEffect(() => {
     if (token) {
@@ -4005,6 +4286,7 @@ setChatMessages((previous) => [
 </section>
 
 
+
 {/* ======================================
     AI PERFORMANCE ANALYSIS
 ====================================== */}
@@ -4025,7 +4307,10 @@ setChatMessages((previous) => [
       <button
         type="button"
         className="ai-performance-button"
-        onClick={() => navigateToPage("performance-analysis")}
+        onClick={() => {
+  navigateToPage("performance-analysis");
+  loadPerformanceAnalysis();
+}}
       >
         Explore Analysis <span aria-hidden="true">→</span>
       </button>
@@ -4033,6 +4318,75 @@ setChatMessages((previous) => [
 
     <div className="ai-performance-icon" aria-hidden="true">
       ✧
+    </div>
+  </div>
+</section>
+
+
+{/* ======================================
+    AI MISTAKE-TO-MASTERY
+====================================== */}
+<section className="mistake-mastery-section">
+  <div className="mistake-mastery-card">
+    <div className="mistake-mastery-content">
+      <span className="mistake-mastery-label">
+        ✦ YOUR PERSONAL AI IMPROVEMENT COACH
+      </span>
+
+      <h2>AI Mistake-to-Mastery</h2>
+
+      <p>
+        Turn your mistakes into progress. Understand difficult
+        concepts, receive personalized guidance, and practice
+        until you master them.
+      </p>
+
+      <button
+        type="button"
+        className="mistake-mastery-button"
+        onClick={() => navigateToPage("mistake-to-mastery")}
+      >
+        Explore Mastery <span aria-hidden="true">→</span>
+      </button>
+    </div>
+
+    <div className="mistake-mastery-icon" aria-hidden="true">
+      ✦
+    </div>
+  </div>
+</section>
+
+
+
+{/* ======================================
+    AI WHAT-IF SIMULATION LAB
+====================================== */}
+<section className="simulation-lab-section">
+  <div className="simulation-lab-card">
+    <div className="simulation-lab-content">
+      <span className="simulation-lab-label">
+        ✦ EXPERIMENT · EXPLORE · DISCOVER
+      </span>
+
+      <h2>AI What-If Simulation Lab</h2>
+
+      <p>
+        What happens when you change the variables?
+        Experiment with different scenarios, explore possibilities,
+        and understand concepts through interactive simulations.
+      </p>
+
+      <button
+        type="button"
+        className="simulation-lab-button"
+        onClick={() => navigateToPage("simulation-lab")}
+      >
+        Explore Lab <span aria-hidden="true">→</span>
+      </button>
+    </div>
+
+    <div className="simulation-lab-icon" aria-hidden="true">
+      ⚛
     </div>
   </div>
 </section>
@@ -4662,6 +5016,1024 @@ setChatMessages((previous) => [
 )}
             </section>
           )}
+
+
+{/* ======================================
+    AI MISTAKE-TO-MASTERY PAGE
+====================================== */}
+{activePage === "mistake-to-mastery" && (
+  <section className="mistake-mastery-page">
+    <div className="mistake-page-heading">
+      <span className="mistake-mastery-label">
+        ✦ YOUR PERSONAL AI IMPROVEMENT COACH
+      </span>
+
+      <h2>AI Mistake-to-Mastery</h2>
+
+      <p>
+        Understand your mistakes, strengthen difficult concepts,
+        and turn every wrong answer into progress.
+      </p>
+    </div>
+
+    {quizHistoryLoading ? (
+      <p>Loading your learning history...</p>
+    ) : (
+      (() => {
+        const mistakes = quizHistory.flatMap((quiz) =>
+          (Array.isArray(quiz.answers) ? quiz.answers : [])
+            .filter((answer) => answer?.is_correct === false)
+            .map((answer, index) => ({
+              ...answer,
+              id: `${quiz.id}-${index}`,
+              topic: quiz.topic || "General",
+              date: quiz.completed_at || quiz.created_at,
+            }))
+        );
+
+        const completedQuizzes = quizHistory.filter(
+          (quiz) => quiz.completed
+        ).length;
+
+        return (
+          <>
+            <div className="mistake-overview-grid">
+              <article className="mistake-overview-card">
+                <span>Identified mistakes</span>
+                <strong>{mistakes.length}</strong>
+              </article>
+
+              <article className="mistake-overview-card">
+                <span>Quizzes reviewed</span>
+                <strong>{completedQuizzes}</strong>
+              </article>
+            </div>
+
+            <div className="mistake-history-heading">
+              <h3>Your Learning Mistakes</h3>
+              <p>Every mistake is an opportunity to improve.</p>
+            </div>
+
+            {mistakes.length === 0 ? (
+              <div className="mistake-empty-state">
+                <h3>No mistakes to review yet!</h3>
+                <p>
+                  Complete a quiz and your incorrect answers
+                  will appear here for personalized learning.
+                </p>
+              </div>
+            ) : (
+              <div className="mistake-list">
+                {mistakes.map((mistake) => (
+                  <article
+                    className="mistake-item-card"
+                    key={mistake.id}
+                  >
+                    <span className="mistake-topic">
+                      {mistake.topic}
+                    </span>
+
+                    <h4>{mistake.question}</h4>
+
+                    <div className="mistake-answer">
+                      <strong>Your answer</strong>
+                      <p>{mistake.selected_answer || "Not recorded"}</p>
+                    </div>
+
+                    <div className="mastery-correct-answer">
+                      <strong>Correct answer</strong>
+                      <p>{mistake.correct_answer || "Not available"}</p>
+                    </div>
+
+                    <div className="mistake-explanation">
+                      <strong>Explanation</strong>
+                      <p>
+                        {mistake.explanation ||
+                          "Review this concept and keep practising."}
+                      </p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </>
+        );
+      })()
+    )}
+  </section>
+)}
+
+
+
+{/* ======================================
+    AI WHAT-IF SIMULATION LAB PAGE
+====================================== */}
+{activePage === "simulation-lab" && (
+  <section className="simulation-page">
+
+    <div className="simulation-page-hero">
+      <span className="simulation-page-label">
+        ✦ EXPERIMENT · EXPLORE · DISCOVER
+      </span>
+
+      <h2>AI What-If Simulation Lab</h2>
+
+      <p>
+        Change variables, experiment with different scenarios,
+        and discover how the world works.
+      </p>
+    </div>
+
+    <div className="simulation-subject-selector">
+      <button
+        type="button"
+        className={simulationSubject === "physics" ? "simulation-subject active" : "simulation-subject"}
+        onClick={() => setSimulationSubject("physics")}
+      >
+        ⚛ Physics
+      </button>
+
+      <button
+        type="button"
+        className={simulationSubject === "mathematics" ? "simulation-subject active" : "simulation-subject"}
+        onClick={() => setSimulationSubject("mathematics")}
+      >
+        ∑ Mathematics
+      </button>
+
+      <button
+        type="button"
+        className={simulationSubject === "economics" ? "simulation-subject active" : "simulation-subject"}
+        onClick={() => setSimulationSubject("economics")}
+      >
+        ◈ Economics
+      </button>
+    </div>
+
+    {simulationSubject === "physics" && (
+      <div className="simulation-workspace">
+        <div className="simulation-controls">
+          <h3>Newton's Second Law</h3>
+          <p>Experiment with force and mass to observe acceleration.</p>
+
+          <label>
+            Force: <strong>{simulationForce} N</strong>
+          </label>
+
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={simulationForce}
+            onChange={(e) => setSimulationForce(Number(e.target.value))}
+          />
+
+          <label>
+            Mass: <strong>{simulationMass} kg</strong>
+          </label>
+
+          <input
+            type="range"
+            min="1"
+            max="50"
+            value={simulationMass}
+            onChange={(e) => setSimulationMass(Number(e.target.value))}
+          />
+
+          <p className="simulation-formula">
+            Formula: F = m × a
+          </p>
+        </div>
+
+        <div className="simulation-result">
+          <span>RESULTING ACCELERATION</span>
+
+          <strong>
+            {(simulationForce / simulationMass).toFixed(2)}
+          </strong>
+
+          <span>m/s²</span>
+
+          <p>
+            {simulationForce === 0
+              ? "There is no applied force, so acceleration is zero."
+              : `A force of ${simulationForce} N acting on ${simulationMass} kg produces ${(
+                  simulationForce / simulationMass
+                ).toFixed(2)} m/s² acceleration.`}
+          </p>
+        </div>
+      </div>
+    )}
+
+    {simulationSubject === "mathematics" && (
+      <div className="simulation-workspace">
+        <div className="simulation-controls">
+          <h3>Linear Equation Explorer</h3>
+          <p>Change the slope, intercept, and x-value.</p>
+
+          <label>
+            Slope (m): <strong>{simulationSlope}</strong>
+          </label>
+
+          <input
+            type="range"
+            min="-10"
+            max="10"
+            value={simulationSlope}
+            onChange={(e) => setSimulationSlope(Number(e.target.value))}
+          />
+
+          <label>
+            Intercept (c): <strong>{simulationIntercept}</strong>
+          </label>
+
+          <input
+            type="range"
+            min="-20"
+            max="20"
+            value={simulationIntercept}
+            onChange={(e) => setSimulationIntercept(Number(e.target.value))}
+          />
+
+          <label>
+            X value: <strong>{simulationX}</strong>
+          </label>
+
+          <input
+            type="range"
+            min="-10"
+            max="10"
+            value={simulationX}
+            onChange={(e) => setSimulationX(Number(e.target.value))}
+          />
+
+          <p className="simulation-formula">
+            Formula: y = mx + c
+          </p>
+        </div>
+
+        <div className="simulation-result">
+          <span>CALCULATED OUTPUT</span>
+
+          <strong>
+            {simulationSlope * simulationX + simulationIntercept}
+          </strong>
+
+          <span>
+            y = {simulationSlope} × {simulationX} + {simulationIntercept}
+          </span>
+
+          <p>
+            Your selected values produce an output of{" "}
+            {simulationSlope * simulationX + simulationIntercept}.
+            Changing the slope changes the rate of the line.
+          </p>
+        </div>
+      </div>
+    )}
+
+    {simulationSubject === "economics" && (
+      <div className="simulation-workspace">
+        <div className="simulation-controls">
+          <h3>Price and Demand Explorer</h3>
+          <p>
+            Explore an illustrative linear demand model by changing
+            the price and demand sensitivity.
+          </p>
+
+          <label>
+            Product price: <strong>₹{simulationPrice}</strong>
+          </label>
+
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={simulationPrice}
+            onChange={(e) => setSimulationPrice(Number(e.target.value))}
+          />
+
+          <label>
+            Base demand: <strong>{simulationBaseDemand}</strong>
+          </label>
+
+          <input
+            type="range"
+            min="0"
+            max="200"
+            value={simulationBaseDemand}
+            onChange={(e) => setSimulationBaseDemand(Number(e.target.value))}
+          />
+
+          <label>
+            Price sensitivity: <strong>{simulationSensitivity}</strong>
+          </label>
+
+          <input
+            type="range"
+            min="0"
+            max="5"
+            step="0.5"
+            value={simulationSensitivity}
+            onChange={(e) => setSimulationSensitivity(Number(e.target.value))}
+          />
+        </div>
+
+        <div className="simulation-result">
+          <span>MODELED DEMAND</span>
+
+          <strong>
+            {Math.max(
+              0,
+              Math.round(
+                simulationBaseDemand -
+                simulationSensitivity * (simulationPrice - 40)
+              )
+            )}
+          </strong>
+
+          <span>Illustrative demand units</span>
+
+          <p>
+            In this simplified model, changing the price changes
+            modeled demand according to your selected sensitivity.
+            Actual markets may behave differently.
+          </p>
+        </div>
+      </div>
+    )}
+{/* ======================================
+    LIVE SIMULATION GRAPHS
+====================================== */}
+<section className="simulation-analysis-section">
+
+  <div className="simulation-chart-card">
+    <span className="simulation-section-label">
+      LIVE VISUALIZATION
+    </span>
+
+    <h3>How your variables affect the result</h3>
+
+    {simulationSubject === "physics" && (
+      <>
+        <p>Acceleration versus applied force</p>
+
+        <svg viewBox="0 0 360 220" className="simulation-chart">
+          {[0, 1, 2, 3].map((index) => (
+            <line
+              key={index}
+              x1="40"
+              x2="320"
+              y1={180 - index * 40}
+              y2={180 - index * 40}
+              stroke="#DDE2E8"
+              strokeDasharray="4 4"
+            />
+          ))}
+
+          <line x1="40" y1="20" x2="40" y2="180" stroke="#8A9298" />
+          <line x1="40" y1="180" x2="320" y2="180" stroke="#8A9298" />
+
+          <polyline
+            points={Array.from(
+              { length: 11 },
+              (_, index) =>
+                `${40 + index * 28},${180 - index * 12}`
+            ).join(" ")}
+            fill="none"
+            stroke="#A4D32E"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+
+          <circle
+            cx={40 + (simulationForce / 100) * 280}
+            cy={180 - (simulationForce / 100) * 120}
+            r="7"
+            fill="#191D22"
+            stroke="#C6F04A"
+            strokeWidth="4"
+          />
+
+          <text x="180" y="210" textAnchor="middle" fill="#626A72" fontSize="11">
+            Force (N)
+          </text>
+
+          <text x="45" y="14" fill="#626A72" fontSize="11">
+            Acceleration (m/s²)
+          </text>
+        </svg>
+
+        <p className="simulation-chart-caption">
+          The graph shows how acceleration increases with force
+          when mass remains constant.
+        </p>
+      </>
+    )}
+
+    {simulationSubject === "mathematics" && (
+      <>
+        <p>Visualizing your linear equation</p>
+
+        <svg viewBox="0 0 360 220" className="simulation-chart">
+          {[0, 1, 2, 3].map((index) => (
+            <line
+              key={index}
+              x1="40"
+              x2="320"
+              y1={30 + index * 45}
+              y2={30 + index * 45}
+              stroke="#DDE2E8"
+              strokeDasharray="4 4"
+            />
+          ))}
+
+          <line x1="40" y1="110" x2="320" y2="110" stroke="#8A9298" />
+          <line x1="180" y1="20" x2="180" y2="200" stroke="#8A9298" />
+
+          <polyline
+            points={Array.from(
+              { length: 21 },
+              (_, index) => {
+                const xValue = -10 + index;
+                const yValue =
+                  simulationSlope * xValue + simulationIntercept;
+
+                const maxValue = Math.max(
+                  1,
+                  Math.abs(-10 * simulationSlope + simulationIntercept),
+                  Math.abs(10 * simulationSlope + simulationIntercept)
+                );
+
+                return `${40 + index * 14},${110 - (yValue / maxValue) * 85}`;
+              }
+            ).join(" ")}
+            fill="none"
+            stroke="#A4D32E"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+
+          <circle
+            cx={40 + ((simulationX + 10) / 20) * 280}
+            cy={
+              110 -
+              ((simulationSlope * simulationX + simulationIntercept) /
+                Math.max(
+                  1,
+                  Math.abs(-10 * simulationSlope + simulationIntercept),
+                  Math.abs(10 * simulationSlope + simulationIntercept)
+                )) * 85
+            }
+            r="7"
+            fill="#191D22"
+            stroke="#C6F04A"
+            strokeWidth="4"
+          />
+
+          <text x="180" y="215" textAnchor="middle" fill="#626A72" fontSize="11">
+            X value
+          </text>
+        </svg>
+
+        <p className="simulation-chart-caption">
+          Watch how changing the slope and intercept changes
+          the line and its selected point.
+        </p>
+      </>
+    )}
+
+    {simulationSubject === "economics" && (
+      <>
+        <p>Price versus modeled demand</p>
+
+        <svg viewBox="0 0 360 220" className="simulation-chart">
+          {[0, 1, 2, 3].map((index) => (
+            <line
+              key={index}
+              x1="40"
+              x2="320"
+              y1={180 - index * 40}
+              y2={180 - index * 40}
+              stroke="#DDE2E8"
+              strokeDasharray="4 4"
+            />
+          ))}
+
+          <line x1="40" y1="20" x2="40" y2="180" stroke="#8A9298" />
+          <line x1="40" y1="180" x2="320" y2="180" stroke="#8A9298" />
+
+          <polyline
+            points={Array.from(
+              { length: 11 },
+              (_, index) => {
+                const price = index * 10;
+                const demand = Math.max(
+                  0,
+                  simulationBaseDemand -
+                    simulationSensitivity * (price - 40)
+                );
+
+                const maxDemand = Math.max(
+                  1,
+                  simulationBaseDemand +
+                    40 * simulationSensitivity
+                );
+
+                return `${40 + index * 28},${180 - (demand / maxDemand) * 120}`;
+              }
+            ).join(" ")}
+            fill="none"
+            stroke="#A4D32E"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+
+          <circle
+            cx={40 + (simulationPrice / 100) * 280}
+            cy={
+              180 -
+              (Math.max(
+                0,
+                simulationBaseDemand -
+                  simulationSensitivity * (simulationPrice - 40)
+              ) /
+                Math.max(
+                  1,
+                  simulationBaseDemand +
+                    40 * simulationSensitivity
+                )) * 120
+            }
+            r="7"
+            fill="#191D22"
+            stroke="#C6F04A"
+            strokeWidth="4"
+          />
+
+          <text x="180" y="210" textAnchor="middle" fill="#626A72" fontSize="11">
+            Price (₹)
+          </text>
+
+          <text x="45" y="14" fill="#626A72" fontSize="11">
+            Modeled demand
+          </text>
+        </svg>
+
+        <p className="simulation-chart-caption">
+          This simplified model illustrates how price and
+          demand sensitivity affect modeled demand.
+        </p>
+      </>
+    )}
+  </div>
+
+  {/* STEP-BY-STEP EXPLANATION */}
+
+  <div className="simulation-explanation-card">
+    <span className="simulation-section-label">
+      UNDERSTAND THE RESULT
+    </span>
+
+    <h3>Step-by-Step Explanation</h3>
+
+    {simulationSubject === "physics" && (
+      <ol>
+        <li>
+          Applied force:
+          <strong> {simulationForce} N</strong>
+        </li>
+        <li>
+          Object mass:
+          <strong> {simulationMass} kg</strong>
+        </li>
+        <li>
+          Newton's second law:
+          <strong> a = F ÷ m</strong>
+        </li>
+        <li>
+          Substitute the values:
+          <strong>
+            {" "}a = {simulationForce} ÷ {simulationMass}
+          </strong>
+        </li>
+        <li>
+          Final acceleration:
+          <strong>
+            {" "}{(simulationForce / simulationMass).toFixed(2)} m/s²
+          </strong>
+        </li>
+      </ol>
+    )}
+
+    {simulationSubject === "mathematics" && (
+      <ol>
+        <li>
+          Your equation:
+          <strong>
+            {" "}y = {simulationSlope}x + ({simulationIntercept})
+          </strong>
+        </li>
+        <li>
+          Selected X value:
+          <strong> {simulationX}</strong>
+        </li>
+        <li>
+          Substitute X:
+          <strong>
+            {" "}y = ({simulationSlope} × {simulationX}) + ({simulationIntercept})
+          </strong>
+        </li>
+        <li>
+          Calculate the result:
+          <strong>
+            {" "}y = {simulationSlope * simulationX + simulationIntercept}
+          </strong>
+        </li>
+      </ol>
+    )}
+
+    {simulationSubject === "economics" && (
+      <ol>
+        <li>
+          Reference price:
+          <strong> ₹40</strong>
+        </li>
+        <li>
+          Selected price:
+          <strong> ₹{simulationPrice}</strong>
+        </li>
+        <li>
+          Base demand:
+          <strong> {simulationBaseDemand} units</strong>
+        </li>
+        <li>
+          Change in price:
+          <strong> ₹{simulationPrice - 40}</strong>
+        </li>
+        <li>
+          Apply the simplified demand model:
+          <strong>
+            {" "}Base demand − sensitivity × price difference
+          </strong>
+        </li>
+        <li>
+          Resulting modeled demand:
+          <strong>
+            {" "}{Math.max(
+              0,
+              Math.round(
+                simulationBaseDemand -
+                  simulationSensitivity * (simulationPrice - 40)
+              )
+            )} units
+          </strong>
+        </li>
+      </ol>
+    )}
+
+    <p className="simulation-explanation-note">
+      Change any variable to recalculate the result and
+      update this explanation. These are model-based
+      demonstrations, not real-world measurements.
+    </p>
+  </div>
+
+</section>
+
+
+{/* ======================================
+    GEMINI AI SIMULATION TUTOR
+====================================== */}
+
+<section className="simulation-ai-tutor">
+
+  <div className="simulation-ai-heading">
+    <span className="simulation-section-label">
+      ✦ POWERED BY GEMINI AI
+    </span>
+
+    <h3>Your AI Experiment Teacher</h3>
+
+    <p>
+      Ask why something happened, understand the science
+      behind your result, and explore new possibilities.
+    </p>
+  </div>
+
+  <button
+    type="button"
+    className="simulation-ai-explain-button"
+    onClick={() =>
+      askSimulationAI("Explain this experiment step by step with a real-world example.")
+    }
+    disabled={simulationAILoading}
+  >
+    {simulationAILoading
+      ? "AI is thinking..."
+      : "✦ Explain My Experiment"}
+  </button>
+
+  <form
+    className="simulation-ai-question-form"
+    onSubmit={(e) => {
+      e.preventDefault();
+      askSimulationAI();
+    }}
+  >
+    <input
+      type="text"
+      value={simulationAIQuestion}
+      onChange={(e) => setSimulationAIQuestion(e.target.value)}
+      placeholder="Ask anything about your experiment..."
+      disabled={simulationAILoading}
+    />
+
+    <button
+      type="submit"
+      disabled={
+        simulationAILoading || !simulationAIQuestion.trim()
+      }
+    >
+      Ask AI →
+    </button>
+  </form>
+
+  {simulationAIError && (
+    <p className="simulation-ai-error" role="alert">
+      {simulationAIError}
+    </p>
+  )}
+
+  {simulationAIExplanation && (
+    <div className="simulation-ai-response-card">
+      <h4>✦ AI Explanation</h4>
+
+      <div className="simulation-ai-response">
+        {simulationAIExplanation}
+      </div>
+    </div>
+  )}
+
+</section>
+
+{/* ======================================
+    WHAT-IF SCENARIO COMPARISON
+====================================== */}
+
+<section className="simulation-comparison">
+
+  <div className="simulation-comparison-heading">
+    <span className="simulation-section-label">
+      ✦ EXPERIMENT COMPARISON
+    </span>
+
+    <h3>What happens if you change the conditions?</h3>
+
+    <p>
+      Save two experiments and compare their results
+      to understand how changing variables affects outcomes.
+    </p>
+  </div>
+
+  <div className="simulation-save-actions">
+    <button
+      type="button"
+      onClick={() => saveSimulationScenario("A")}
+    >
+      Save as Scenario A
+    </button>
+
+    <button
+      type="button"
+      onClick={() => saveSimulationScenario("B")}
+    >
+      Save as Scenario B
+    </button>
+  </div>
+
+  {simulationScenarioMessage && (
+    <p className="simulation-scenario-message" role="status">
+      {simulationScenarioMessage}
+    </p>
+  )}
+
+  <div className="simulation-scenario-grid">
+
+    {[
+      { name: "Scenario A", data: simulationScenarioA },
+      { name: "Scenario B", data: simulationScenarioB },
+    ].map((scenario) => (
+      <article
+        className="simulation-scenario-card"
+        key={scenario.name}
+      >
+        <span>{scenario.name}</span>
+
+        {scenario.data ? (
+          <>
+            <h4>{scenario.data.subject}</h4>
+            <p>{scenario.data.experiment}</p>
+
+            <div className="simulation-scenario-result">
+              <strong>{scenario.data.result}</strong>
+              <span>
+                {scenario.data.unit} {scenario.data.resultLabel}
+              </span>
+            </div>
+
+            <div className="simulation-scenario-variables">
+              {Object.entries(scenario.data.variables).map(
+                ([key, value]) => (
+                  <div key={key}>
+                    <span>{key}</span>
+                    <strong>{value}</strong>
+                  </div>
+                )
+              )}
+            </div>
+          </>
+        ) : (
+          <p className="simulation-scenario-empty">
+            No experiment saved yet.
+            Use the button above to capture your current settings.
+          </p>
+        )}
+      </article>
+    ))}
+
+  </div>
+
+  {simulationScenarioA && simulationScenarioB && (
+    <div className="simulation-comparison-result">
+      <h4>✦ Experiment Comparison</h4>
+
+      {(() => {
+        const difference = Number(
+          (
+            simulationScenarioB.result -
+            simulationScenarioA.result
+          ).toFixed(2)
+        );
+
+        return (
+          <>
+            <strong>
+              {difference > 0 ? "+" : ""}
+              {difference} {simulationScenarioA.unit}
+            </strong>
+
+            <p>
+              Scenario B changed the{" "}
+              {simulationScenarioA.resultLabel.toLowerCase()} by{" "}
+              {Math.abs(difference)} compared with Scenario A.
+              {difference > 0
+                ? " The resulting value increased."
+                : difference < 0
+                  ? " The resulting value decreased."
+                  : " Both scenarios produced the same result."}
+            </p>
+          </>
+        );
+      })()}
+    </div>
+  )}
+
+  {(simulationScenarioA || simulationScenarioB) && (
+    <button
+      type="button"
+      className="simulation-clear-button"
+      onClick={clearSimulationScenarios}
+    >
+      Clear Saved Scenarios
+    </button>
+  )}
+
+</section>
+
+
+
+    <div className="simulation-footer-note">
+      <span>✦</span>
+      Change any slider to experiment and instantly observe the result.
+    </div>
+
+  </section>
+)}
+
+
+{/* ======================================
+    AI PERFORMANCE ANALYSIS PAGE
+====================================== */}
+
+{activePage === "performance-analysis" && (
+  <section className="performance-analysis-page">
+
+    <div className="performance-page-heading">
+      <span className="ai-performance-label">
+        ✦ YOUR PERSONAL AI INSIGHT
+      </span>
+      <h2>AI Performance Analysis</h2>
+      <p>
+        Discover your learning strengths, identify improvement
+        areas, and receive a personalized study plan.
+      </p>
+
+      <button
+        type="button"
+        className="ai-performance-button"
+        onClick={loadPerformanceAnalysis}
+        disabled={performanceAnalysisLoading}
+      >
+        {performanceAnalysisLoading
+          ? "Analyzing your performance..."
+          : "✦ Generate My Analysis"}
+      </button>
+    </div>
+
+    {performanceAnalysisError && (
+      <div className="performance-error" role="alert">
+        {performanceAnalysisError}
+      </div>
+    )}
+
+    {performanceAnalysisLoading && (
+      <div className="performance-loading">
+        Analyzing your completed quizzes with AI...
+      </div>
+    )}
+
+    {performanceAnalysis?.analysis && (
+      <div className="performance-results">
+
+        <article className="performance-summary-card">
+          <h3>Overall Performance</h3>
+          <p>
+            {performanceAnalysis.analysis.overall_summary}
+          </p>
+          <span>
+            Based on {performanceAnalysis.quiz_count} completed quizzes
+          </span>
+        </article>
+
+        <div className="performance-result-grid">
+
+          <article className="performance-result-card">
+            <h3>✦ Your Strengths</h3>
+            {Array.isArray(performanceAnalysis.analysis.strengths) &&
+              performanceAnalysis.analysis.strengths.map((item, index) => (
+                <p key={index}>✓ {item}</p>
+              ))}
+          </article>
+
+          <article className="performance-result-card">
+            <h3>Areas to Improve</h3>
+            {Array.isArray(performanceAnalysis.analysis.improvement_areas) &&
+              performanceAnalysis.analysis.improvement_areas.map((item, index) => (
+                <div className="performance-detail-item" key={index}>
+                  <h4>{item.topic}</h4>
+                  <p>{item.reason}</p>
+                  <strong>Recommendation:</strong>
+                  <p>{item.recommendation}</p>
+                </div>
+              ))}
+          </article>
+
+          <article className="performance-result-card">
+            <h3>Learning Patterns</h3>
+            {Array.isArray(performanceAnalysis.analysis.learning_patterns) &&
+              performanceAnalysis.analysis.learning_patterns.map((item, index) => (
+                <p key={index}>• {item}</p>
+              ))}
+          </article>
+
+          <article className="performance-result-card">
+            <h3>Your Personalized Study Plan</h3>
+            {Array.isArray(performanceAnalysis.analysis.personalized_plan) &&
+              performanceAnalysis.analysis.personalized_plan.map((item, index) => (
+                <div className="performance-detail-item" key={index}>
+                  <h4>Step {index + 1}: {item.step}</h4>
+                  <p>{item.reason}</p>
+                </div>
+              ))}
+          </article>
+
+        </div>
+
+        <article className="performance-focus-card">
+          <h3>Your Next Learning Focus</h3>
+          <p>{performanceAnalysis.analysis.next_focus}</p>
+          <strong>
+            {performanceAnalysis.analysis.encouragement}
+          </strong>
+        </article>
+
+      </div>
+    )}
+
+  </section>
+)}
+
+
 
           
 {/* DOUBT SOLVER */}
