@@ -2829,30 +2829,43 @@ body,
 
 /* Mobile layout */
 
+
+/* Mobile layout */
 @media (max-width: 650px) {
   .doubt-section {
-    height: calc(100dvh - 90px);
-    min-height: 500px;
-    padding: 14px !important;
+    height: calc(100dvh - 90px) !important;
+    min-height: 0 !important;
+    padding: 10px !important;
+    gap: 7px;
   }
 
   .saved-chat-message {
     max-width: 95%;
   }
 
-  .doubt-section form {
-    padding: 10px;
+  .doubt-section .chat-composer {
+    padding: 8px;
+    border-radius: 16px;
+  }
+
+  .doubt-section .chat-composer-input {
+    min-height: 40px;
+    max-height: 90px;
+  }
+
+  .doubt-section .chat-composer-tools {
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
   .doubt-section form > div[style] button {
     font-size: 12px;
     padding: 8px;
   }
-
+}
   .chat-welcome-screen h1 {
     font-size: 25px;
   }
-}
 /* Make the chat composer compact */
 .doubt-section form {
   flex: 0 0 auto !important;
@@ -5371,22 +5384,284 @@ body,
   }
 }
 
-/* SMALL PHONES */
+/* ==========================================
+   AI DOUBT SOLVER - CHATGPT STYLE LAYOUT FIX
+========================================== */
 
-@media (max-width: 360px) {
-  .auth-screen {
-    padding: 16px 10px !important;
+.doubt-section {
+  height: calc(100dvh - 105px) !important;
+  min-height: 0 !important;
+  max-height: calc(100dvh - 105px) !important;
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  gap: 8px !important;
+}
+
+/* Give the answer/conversation maximum space */
+.doubt-section > .answer,
+.doubt-section > .saved-chat-messages {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Keep the answer readable */
+.doubt-section .markdown-answer {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Make the question box compact */
+.doubt-section form.chat-composer {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: 170px !important;
+  margin-top: auto !important;
+  padding: 9px 12px !important;
+  gap: 6px !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+/* Reduce unnecessary textarea height */
+.doubt-section .chat-composer-input {
+  height: 48px !important;
+  min-height: 48px !important;
+  max-height: 85px !important;
+  padding: 9px 12px !important;
+  box-sizing: border-box !important;
+}
+
+/* Keep photo, gallery and microphone controls compact */
+.doubt-section .chat-composer-tools {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 7px !important;
+  margin: 0 !important;
+}
+
+/* Compact send button */
+.doubt-section .composer-send-button {
+  min-height: 36px !important;
+  padding: 7px 15px !important;
+}
+
+/* Smaller screens */
+@media (max-width: 760px) {
+  .doubt-section {
+    height: calc(100dvh - 96px) !important;
+    max-height: calc(100dvh - 96px) !important;
+    padding: 10px !important;
   }
 
-  .auth-box {
-    padding: 27px 17px !important;
+  .doubt-section form.chat-composer {
+    max-height: 155px !important;
+    padding: 8px !important;
   }
 
-  .auth-box h1 {
-    font-size: 26px !important;
+  .doubt-section .chat-composer-input {
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 75px !important;
+  }
+}
+
+/* ==========================================
+   AI DOUBT SOLVER - CHATGPT STYLE LAYOUT FIX
+========================================== */
+
+.doubt-section {
+  height: calc(100dvh - 105px) !important;
+  min-height: 0 !important;
+  max-height: calc(100dvh - 105px) !important;
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  gap: 8px !important;
+}
+
+/* Give the answer/conversation maximum space */
+.doubt-section > .answer,
+.doubt-section > .saved-chat-messages {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Keep the answer readable */
+.doubt-section .markdown-answer {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* Make the question box compact */
+.doubt-section form.chat-composer {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: 170px !important;
+  margin-top: auto !important;
+  padding: 9px 12px !important;
+  gap: 6px !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+/* Reduce unnecessary textarea height */
+.doubt-section .chat-composer-input {
+  height: 48px !important;
+  min-height: 48px !important;
+  max-height: 85px !important;
+  padding: 9px 12px !important;
+  box-sizing: border-box !important;
+}
+
+/* Keep photo, gallery and microphone controls compact */
+.doubt-section .chat-composer-tools {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 7px !important;
+  margin: 0 !important;
+}
+
+/* Compact send button */
+.doubt-section .composer-send-button {
+  min-height: 36px !important;
+  padding: 7px 15px !important;
+}
+
+/* Smaller screens */
+@media (max-width: 760px) {
+  .doubt-section {
+    height: calc(100dvh - 96px) !important;
+    max-height: calc(100dvh - 96px) !important;
+    padding: 10px !important;
   }
 
-  .auth-box h2 {
-    font-size: 22px !important;
+  .doubt-section form.chat-composer {
+    max-height: 155px !important;
+    padding: 8px !important;
+  }
+
+  .doubt-section .chat-composer-input {
+    height: 44px !important;
+    min-height: 44px !important;
+    max-height: 75px !important;
+  }
+}
+/* ==========================================
+   AI DOUBT SOLVER - FULL SCREEN CHAT LAYOUT
+========================================== */
+
+.doubt-section {
+  width: 100% !important;
+  max-width: none !important;
+  height: calc(100dvh - 105px) !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.doubt-section h2,
+.doubt-section .chat-section-heading {
+  flex: 0 0 auto !important;
+  margin-bottom: 4px !important;
+}
+
+.doubt-section .saved-chat-messages,
+.doubt-section .answer,
+.doubt-section .chat-welcome-screen {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  width: 100% !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box !important;
+  padding: 12px 8% !important;
+}
+
+.doubt-section .markdown-answer {
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.doubt-section form.chat-composer {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  max-height: 145px !important;
+  margin-top: auto !important;
+  padding: 8px 12px !important;
+  gap: 5px !important;
+  box-sizing: border-box !important;
+}
+
+.doubt-section .chat-composer-input {
+  width: 100% !important;
+  height: 45px !important;
+  min-height: 45px !important;
+  max-height: 65px !important;
+  padding: 8px 12px !important;
+  box-sizing: border-box !important;
+}
+
+.doubt-section .chat-composer-tools {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  margin: 0 !important;
+}
+
+.doubt-section .composer-send-button {
+  min-height: 34px !important;
+  padding: 6px 14px !important;
+}
+
+@media (max-width: 760px) {
+  .doubt-section {
+    height: calc(100dvh - 96px) !important;
+    padding: 10px !important;
+  }
+
+  .doubt-section .saved-chat-messages,
+  .doubt-section .answer,
+  .doubt-section .chat-welcome-screen {
+    padding: 10px 4px !important;
+  }
+
+  .doubt-section form.chat-composer {
+    max-height: 140px !important;
+    padding: 7px !important;
+  }
+
+  .doubt-section .chat-composer-input {
+    height: 42px !important;
+    min-height: 42px !important;
   }
 }
