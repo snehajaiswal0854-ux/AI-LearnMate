@@ -190,15 +190,19 @@ def initialize_auth_database():
 initialize_auth_database()
 
 
+
+
 # =====================================================
 # REQUEST MODELS
 # =====================================================
-
 class RegisterRequest(BaseModel):
     name: str
     email: str
     password: str
-
+    question_1: str
+    answer_1: str
+    question_2: str
+    answer_2: str
 
 class LoginRequest(BaseModel):
     email: str
@@ -240,6 +244,7 @@ class SecurityResetRequest(BaseModel):
     email: str
     recovery_token: str
     new_password: str
+
 
 
 # =====================================================
@@ -501,36 +506,59 @@ def register(data: RegisterRequest):
     email = data.email.strip().lower()
     password = data.password
 
+    # Validate name
     if not name:
         raise HTTPException(
             status_code=400,
             detail="Name is required."
         )
 
-    if not re.match(
-        r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
-        email
-    ):
+    # Validate email
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
         raise HTTPException(
             status_code=400,
             detail="Enter a valid email."
         )
 
+    # Validate password
     if len(password) < 8:
         raise HTTPException(
             status_code=400,
             detail="Password must contain at least 8 characters."
         )
 
-    user_id = str(uuid.uuid4())
+    # Validate security questions
+    if data.question_1 not in SECURITY_QUESTIONS:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid first security question."
+        )
 
+    if data.question_2 not in SECURITY_QUESTIONS:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid second security question."
+        )
+
+    if data.question_1 == data.question_2:
+        raise HTTPException(
+            status_code=400,
+            detail="Please select two different security questions."
+        )
+
+    # Hash password and security answers
     hashed_password = password_hash.hash(password)
+    answer_hash_1 = hash_security_answer(data.answer_1)
+    answer_hash_2 = hash_security_answer(data.answer_2)
 
+    user_id = str(uuid.uuid4())
     created_at = datetime.now(timezone.utc).isoformat()
 
     connection = get_db()
 
     try:
+        connection.execute("BEGIN")
+
         connection.execute("""
             INSERT INTO users
             (id, email, name, password_hash, created_at)
@@ -543,6 +571,20 @@ def register(data: RegisterRequest):
             created_at
         ))
 
+        connection.execute("""
+            INSERT INTO user_security_questions
+            (user_id, question_1, answer_hash_1,
+             question_2, answer_hash_2, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            user_id,
+            data.question_1,
+            answer_hash_1,
+            data.question_2,
+            answer_hash_2,
+            created_at
+        ))
+
         connection.commit()
 
         user = connection.execute(
@@ -551,17 +593,20 @@ def register(data: RegisterRequest):
         ).fetchone()
 
     except sqlite3.IntegrityError:
+        connection.rollback()
         raise HTTPException(
             status_code=409,
             detail="An account with this email already exists."
         )
 
+    except Exception:
+        connection.rollback()
+        raise
+
     finally:
         connection.close()
 
     return create_auth_response(user)
-
-
 # =====================================================
 # EMAIL LOGIN
 # =====================================================
@@ -850,7 +895,58 @@ def reset_password(data: ResetPasswordRequest):
     return {
         "message": "Password reset successfully. You can now log in with your new password."
     }
+# =====================================================
+# SET PASSWORD FOR GOOGLE ACCOUNT
+# =====================================================
 
+@router.post("/set-password")
+def set_password(
+    data: SetPasswordRequest,
+    current_user=Depends(get_current_user)
+):
+    new_password = data.new_password
+
+    if len(new_password) < 8:
+        raise HTTPException(
+            status_code=400,
+            detail="Password must contain at least 8 characters."
+        )
+
+    connection = get_db()
+
+    try:
+        user = connection.execute(
+            "SELECT password_hash FROM users WHERE id = ?",
+            (current_user["id"],)
+        ).fetchone()
+
+        if not user:
+            raise HTTPException(
+                status_code=404,
+                detail="Account not found."
+            )
+
+        if user["password_hash"]:
+            raise HTTPException(
+                status_code=409,
+                detail="A password is already set for this account."
+            )
+
+        hashed_password = password_hash.hash(new_password)
+
+        connection.execute(
+            "UPDATE users SET password_hash = ? WHERE id = ?",
+            (hashed_password, current_user["id"])
+        )
+
+        connection.commit()
+
+    finally:
+        connection.close()
+
+    return {
+        "message": "Password set successfully. You can now sign in using your email and password."
+    }
 
 # =====================================================
 # GOOGLE LOGIN

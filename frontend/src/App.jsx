@@ -1253,6 +1253,11 @@ const [securityQuestionIds, setSecurityQuestionIds] = useState([]);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authChecking, setAuthChecking] = useState(true);
+  // Security questions for account registration
+const [securityQuestion1, setSecurityQuestion1] = useState("");
+const [securityAnswer1, setSecurityAnswer1] = useState("");
+const [securityQuestion2, setSecurityQuestion2] = useState("");
+const [securityAnswer2, setSecurityAnswer2] = useState("");
   const googleButtonRef = useRef(null);
 
   // Login password visibility
@@ -2175,6 +2180,63 @@ const handleStartSecurityRecovery = async () => {
   }
 };
 
+// ======================================
+// GET SECURITY QUESTIONS USING EMAIL
+// ======================================
+
+const handleLoadRecoveryQuestions = async (e) => {
+  e.preventDefault();
+  setAuthError("");
+  setResetMessage("");
+
+  if (!authEmail.trim()) {
+    setAuthError("Please enter your registered email address.");
+    return;
+  }
+
+  setSecurityLoading(true);
+
+  try {
+    const response = await fetch(
+      `${API_URL}/auth/security-questions/recovery-questions`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: authEmail.trim(),
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.detail || "Unable to retrieve security questions."
+      );
+    }
+
+    if (!data.questions || data.questions.length !== 2) {
+      throw new Error("Unable to retrieve both security questions.");
+    }
+
+    setSecurityQuestions(data.questions);
+
+    setSecurityQuestionIds(
+      data.questions.map((question) => question.id)
+    );
+
+    setSecurityAnswers(["", ""]);
+    setAuthMode("security-questions");
+
+  } catch (error) {
+    setAuthError(error.message);
+  } finally {
+    setSecurityLoading(false);
+  }
+};
 
 // ======================================
 // VERIFY SECURITY ANSWERS
@@ -2320,78 +2382,105 @@ const handleSecurityResetPassword = async (e) => {
     setAuthLoading(false);
   }
 };
+const handleAuthentication = async (e) => {
+  e.preventDefault();
+  setAuthError("");
 
-  const handleAuthentication = async (e) => {
-    e.preventDefault();
+  if (authMode === "register" && !authName.trim()) {
+    setAuthError("Please enter your name.");
+    return;
+  }
+
+  if (authPassword.length < 8) {
+    setAuthError("Password must contain at least 8 characters.");
+    return;
+  }
+
+  if (authMode === "register") {
+    if (
+      !securityQuestion1 ||
+      !securityQuestion2 ||
+      !securityAnswer1.trim() ||
+      !securityAnswer2.trim()
+    ) {
+      setAuthError("Please complete both security questions and answers.");
+      return;
+    }
+
+    if (securityQuestion1 === securityQuestion2) {
+      setAuthError("Please select two different security questions.");
+      return;
+    }
+
+    if (
+      securityAnswer1.trim().length < 2 ||
+      securityAnswer2.trim().length < 2
+    ) {
+      setAuthError("Each security answer must contain at least 2 characters.");
+      return;
+    }
+  }
+
+  setAuthLoading(true);
+
+  try {
+    const endpoint =
+      authMode === "register" ? "/auth/register" : "/auth/login";
+
+    const body =
+      authMode === "register"
+        ? {
+            name: authName.trim(),
+            email: authEmail.trim(),
+            password: authPassword,
+            question_1: securityQuestion1,
+            answer_1: securityAnswer1.trim(),
+            question_2: securityQuestion2,
+            answer_2: securityAnswer2.trim(),
+          }
+        : {
+            email: authEmail.trim(),
+            password: authPassword,
+          };
+
+    const response = await fetch(`${API_URL}${endpoint}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "Authentication failed.");
+    }
+
+    if (!data.access_token) {
+      throw new Error("The server did not return an access token.");
+    }
+
+    // Keep the user logged in across browser restarts.
+    localStorage.setItem("learnmate_token", data.access_token);
+    sessionStorage.removeItem("learnmate_token");
+
+    setToken(data.access_token);
+    setUser(data.user || null);
+    setAuthPassword("");
     setAuthError("");
+    setResetMessage("");
 
-    if (authMode === "register" && !authName.trim()) {
-      setAuthError("Please enter your name.");
-      return;
+    if (authMode === "register") {
+      setSecurityQuestion1("");
+      setSecurityAnswer1("");
+      setSecurityQuestion2("");
+      setSecurityAnswer2("");
     }
-
-    if (authPassword.length < 8) {
-      setAuthError("Password must contain at least 8 characters.");
-      return;
-    }
-
-    setAuthLoading(true);
-
-    try {
-      const endpoint =
-        authMode === "register" ? "/auth/register" : "/auth/login";
-
-      const body =
-        authMode === "register"
-          ? {
-              name: authName.trim(),
-              email: authEmail.trim(),
-              password: authPassword,
-            }
-          : {
-              email: authEmail.trim(),
-              password: authPassword,
-            };
-
-      const response = await fetch(`${API_URL}${endpoint}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detail || "Authentication failed.");
-      }
-
-      if (!data.access_token) {
-        throw new Error("The server did not return an access token.");
-      }
-
-      // Save login session based on Remember Me
-if (rememberMe) {
-  localStorage.setItem("learnmate_token", data.access_token);
-  sessionStorage.removeItem("learnmate_token");
-} else {
-  sessionStorage.setItem("learnmate_token", data.access_token);
-  localStorage.removeItem("learnmate_token");
-}
-
-      setToken(data.access_token);
-      setUser(data.user || null);
-      setAuthPassword("");
-      setAuthError("");
-      setResetMessage("");
-    } catch (error) {
-      setAuthError(error.message);
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  
-
+  } catch (error) {
+    setAuthError(error.message || "Authentication failed.");
+  } finally {
+    setAuthLoading(false);
+  }
+};
   // ======================================
   // LOGOUT
   // ======================================
@@ -3222,6 +3311,19 @@ setChatMessages((previous) => [
 
                
 
+<div className="forgot-password-link">
+  <button
+    type="button"
+    onClick={() => {
+      setAuthMode("forgot-email");
+      setAuthError("");
+      setResetMessage("");
+    }}
+  >
+    Forgot Password?
+  </button>
+</div>
+
                 {authError && (
                   <p className="auth-error">{authError}</p>
                 )}
@@ -3307,6 +3409,51 @@ setChatMessages((previous) => [
                   required
                 />
 
+{authMode === "register" && (
+  <>
+    <select
+      value={securityQuestion1}
+      onChange={(e) => setSecurityQuestion1(e.target.value)}
+      required
+    >
+      <option value="">Select your first security question</option>
+      <option value="pet_name">What was the name of your first pet?</option>
+      <option value="favourite_colour">What is your favourite colour?</option>
+      <option value="first_school">What was the name of your first school?</option>
+      <option value="favourite_teacher">Who was your favourite teacher?</option>
+      <option value="birth_city">In which city were you born?</option>
+    </select>
+
+    <input
+      type="text"
+      value={securityAnswer1}
+      onChange={(e) => setSecurityAnswer1(e.target.value)}
+      placeholder="Your first security answer"
+      required
+    />
+
+    <select
+      value={securityQuestion2}
+      onChange={(e) => setSecurityQuestion2(e.target.value)}
+      required
+    >
+      <option value="">Select your second security question</option>
+      <option value="pet_name">What was the name of your first pet?</option>
+      <option value="favourite_colour">What is your favourite colour?</option>
+      <option value="first_school">What was the name of your first school?</option>
+      <option value="favourite_teacher">Who was your favourite teacher?</option>
+      <option value="birth_city">In which city were you born?</option>
+    </select>
+
+    <input
+      type="text"
+      value={securityAnswer2}
+      onChange={(e) => setSecurityAnswer2(e.target.value)}
+      placeholder="Your second security answer"
+      required
+    />
+  </>
+)}
                 {authError && (
                   <p className="auth-error">{authError}</p>
                 )}
@@ -3350,7 +3497,48 @@ setChatMessages((previous) => [
           )}
 
         
-        
+{/* FORGOT PASSWORD - EMAIL ENTRY */}
+{authMode === "forgot-email" && (
+  <>
+    <h2>Reset Your Password</h2>
+
+    <p className="auth-description">
+      Enter your registered email address to retrieve your security questions.
+    </p>
+
+    <form onSubmit={handleLoadRecoveryQuestions}>
+      <input
+        type="email"
+        value={authEmail}
+        onChange={(e) => setAuthEmail(e.target.value)}
+        placeholder="Registered email address"
+        autoComplete="email"
+        required
+      />
+
+      {authError && (
+        <p className="auth-error">{authError}</p>
+      )}
+
+      <button type="submit" disabled={securityLoading}>
+        {securityLoading ? "Loading..." : "Continue"}
+      </button>
+    </form>
+
+    <div className="auth-switch">
+      <button
+        type="button"
+        onClick={() => {
+          setAuthMode("login");
+          setAuthError("");
+          setResetMessage("");
+        }}
+      >
+        ← Back to Sign In
+      </button>
+    </div>
+  </>
+)}
           {/* SECURITY QUESTIONS */}
           {authMode === "security-questions" && (
             <>
