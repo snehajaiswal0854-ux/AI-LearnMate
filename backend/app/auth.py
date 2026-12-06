@@ -895,6 +895,10 @@ def reset_password(data: ResetPasswordRequest):
     return {
         "message": "Password reset successfully. You can now log in with your new password."
     }
+
+class SetPasswordRequest(BaseModel):
+    new_password: str
+
 # =====================================================
 # SET PASSWORD FOR GOOGLE ACCOUNT
 # =====================================================
@@ -1361,14 +1365,25 @@ def reset_password_with_security_questions(
                 status_code=400,
                 detail="Invalid recovery session."
             )
+        email = email.strip().lower()
 
         hashed_password = password_hash.hash(data.new_password)
 
-        connection.execute("""
+        cursor = connection.execute(
+            """
             UPDATE users
             SET password_hash = ?
-            WHERE email = ?
-        """, (hashed_password, email))
+            WHERE LOWER(TRIM(email)) = ?
+            """,
+            (hashed_password, email)
+        )
+
+        if cursor.rowcount != 1:
+            connection.rollback()
+            raise HTTPException(
+                status_code=404,
+                detail="User account not found."
+            )
 
         connection.execute(
             "DELETE FROM security_recovery_tokens WHERE email = ?",
@@ -1393,17 +1408,3 @@ def reset_password_with_security_questions(
 
     finally:
         connection.close()
-
-
-# =====================================================
-# CURRENT USER
-# =====================================================
-
-@router.get("/me")
-def get_my_account(
-    current_user=Depends(get_current_user)
-):
-
-    return {
-        "user": public_user(current_user)
-    }
