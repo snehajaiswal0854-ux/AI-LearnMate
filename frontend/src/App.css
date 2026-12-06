@@ -2709,33 +2709,34 @@ body,
   color: #b9aabe;
 }
 
-/* Conversation area */
 
+/* Conversation area - compact spacing */
 .saved-chat-messages {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 22px max(5px, 3vw);
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  padding: 8px 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
   scroll-behavior: smooth;
 }
 
 .saved-chat-message {
-  max-width: 82%;
-  width: fit-content;
-  padding: 15px 19px;
-  border-radius: 17px;
-  line-height: 1.7;
+  max-width: 100% !important;
+  width: 100% !important;
+  padding: 8px 12px !important;
+  margin: 0 !important;
+  border-radius: 12px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
 .saved-chat-message strong {
   display: block;
-  margin-bottom: 8px;
+  margin-bottom: 4px !important;
 }
-
 .user-message {
   align-self: flex-end;
   background: rgba(177, 138, 255, 0.17);
@@ -2749,87 +2750,6 @@ body,
   border: 1px solid rgba(255, 255, 255, 0.09);
   color: #e6ddea;
 }
-
-/* Message composer */
-
-.doubt-section form {
-  flex-shrink: 0;
-  width: 100%;
-  margin-top: auto;
-  padding: 14px;
-  border: 1px solid rgba(177, 138, 255, 0.3);
-  border-radius: 19px;
-  background: rgba(35, 25, 45, 0.96);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
-}
-
-.doubt-section form textarea {
-  display: block;
-  width: 100%;
-  min-height: 75px;
-  max-height: 180px;
-  resize: vertical;
-  padding: 12px;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: #f5edff;
-  font-size: 17px;
-  line-height: 1.6;
-  box-shadow: none;
-}
-
-.doubt-section form textarea::placeholder {
-  color: #aa9bb8;
-}
-
-/* Camera, gallery and microphone row */
-
-.doubt-section form > div[style] {
-  align-items: center;
-  margin: 8px 0 0 !important;
-  gap: 9px !important;
-}
-
-.doubt-section form > div[style] button {
-  min-height: 40px;
-  padding: 9px 13px;
-  border-radius: 12px;
-  font-size: 13px;
-  font-weight: 600;
-  background: rgba(177, 138, 255, 0.13);
-  color: #e7d9ff;
-  border: 1px solid rgba(177, 138, 255, 0.22);
-}
-
-.doubt-section form > div[style] button:hover {
-  background: rgba(177, 138, 255, 0.23);
-}
-
-/* Ask AI button */
-
-.doubt-section form > button[type="submit"] {
-  display: block;
-  margin: 12px 0 0 auto;
-  min-width: 105px;
-  min-height: 42px;
-  padding: 10px 20px;
-  border-radius: 13px;
-  background: #9b72e8;
-  color: white;
-  font-size: 14px;
-  font-weight: 700;
-  border: none;
-  cursor: pointer;
-}
-
-.doubt-section form > button[type="submit"]:hover {
-  background: #ad88f3;
-}
-
-/* Mobile layout */
-
-
 /* Mobile layout */
 @media (max-width: 650px) {
   .doubt-section {
@@ -2866,31 +2786,6 @@ body,
   .chat-welcome-screen h1 {
     font-size: 25px;
   }
-/* Make the chat composer compact */
-.doubt-section form {
-  flex: 0 0 auto !important;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.doubt-section form textarea {
-  height: 100px !important;
-  min-height: 100px !important;
-  max-height: 160px;
-  padding: 16px !important;
-  resize: vertical;
-}
-
-.doubt-section form > div[style] {
-  margin: 0 !important;
-  gap: 10px !important;
-}
-
-.doubt-section form > button[type="submit"] {
-  align-self: flex-end;
-  margin-top: 0 !important;
-}
 /* SETTINGS PAGE */
 
 .app-main > section.card {
@@ -3368,227 +3263,6 @@ body,
     font-size: 12px;
   }
 }
-
-
-
-/* MOBILE CHAT - FULL SCREEN LAYOUT */
-@media (max-width: 760px) {
-
-  .app-main {
-    padding: 10px !important;
-    box-sizing: border-box;
-  }
-
-  .doubt-section {
-    width: 100% !important;
-    height: calc(100dvh - 96px) !important;
-    min-height: 0 !important;
-    max-height: calc(100dvh - 96px);
-    box-sizing: border-box;
-    padding: 12px !important;
-    border-radius: 14px;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    gap: 8px;
-  }
-
-  /* Compact heading */
-  .doubt-section .chat-section-heading {
-    flex-shrink: 0;
-    padding-bottom: 9px;
-    gap: 8px;
-  }
-
-  .doubt-section .chat-section-heading h2 {
-    font-size: 18px;
-  }
-
-  .doubt-section .chat-section-heading p {
-    font-size: 12px;
-    margin: 4px 0 0;
-  }
-
-  .doubt-section .new-chat-inline {
-    padding: 7px 10px;
-    font-size: 12px;
-    white-space: nowrap;
-  }
-
-  /* Welcome screen and conversation get available space */
-  .doubt-section > .saved-chat-messages,
-  .doubt-section > .answer,
-  .doubt-section > .chat-welcome-screen {
-    flex: 1 1 0;
-    min-height: 0;
-    width: 100%;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    box-sizing: border-box;
-  }
-
-  .doubt-section > .saved-chat-messages {
-    padding: 8px 2px;
-  }
-
-  .doubt-section > .answer {
-    padding: 10px;
-  }
-
-  .saved-chat-message {
-    max-width: 95%;
-  }
-
-  .chat-welcome-screen {
-    padding: 15px 8px;
-  }
-
-  .chat-welcome-screen h1 {
-    font-size: 23px;
-  }
-
-  /* Compact question composer at the bottom */
-  .doubt-section form {
-    flex: 0 0 auto !important;
-    flex-shrink: 0;
-    width: 100%;
-    margin-top: auto;
-    padding: 8px;
-    border-radius: 16px;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-
-  .doubt-section form textarea {
-    height: 44px !important;
-    min-height: 44px !important;
-    max-height: 90px !important;
-    padding: 8px !important;
-    font-size: 15px;
-    line-height: 1.4;
-    resize: none;
-    box-sizing: border-box;
-  }
-
-  /* Camera, gallery and microphone controls */
-  .doubt-section form > div[style] {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px !important;
-    margin: 5px 0 0 !important;
-  }
-
-  .doubt-section form > div[style] button {
-    min-height: 34px;
-    padding: 6px 9px;
-    font-size: 11px;
-    border-radius: 18px;
-  }
-
-  /* Ask AI button */
-  .doubt-section form > button[type="submit"] {
-    align-self: flex-end;
-    min-height: 36px;
-    margin-top: 6px;
-    padding: 7px 16px;
-    font-size: 13px;
-  }
-
-  /* Keep selected photo preview manageable */
-  .doubt-section form img {
-    max-height: 100px !important;
-    object-fit: contain;
-  }
-}
-
-
-  /* Compact heading */
-  .doubt-section .chat-section-heading {
-    flex-shrink: 0;
-    padding-bottom: 9px;
-    gap: 8px;
-  }
-
-  .doubt-section .chat-section-heading h2 {
-    font-size: 18px;
-  }
-
-  .doubt-section .chat-section-heading p {
-    font-size: 12px;
-    margin: 4px 0 0;
-  }
-
-  .doubt-section .new-chat-inline {
-    padding: 7px 10px;
-    font-size: 12px;
-  }
-
-  /* Give the conversation maximum available space */
-  .doubt-section > .saved-chat-messages,
-  .doubt-section > .answer,
-  .doubt-section > .chat-welcome-screen {
-    flex: 1 1 0;
-    min-height: 0;
-    width: 100%;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    box-sizing: border-box;
-  }
-
-  .doubt-section > .saved-chat-messages {
-    padding: 8px 2px;
-  }
-
-  .doubt-section > .answer {
-    padding: 10px;
-  }
-
-  /* Compact question composer */
-  .doubt-section form {
-    flex-shrink: 0;
-    width: 100%;
-    margin-top: auto;
-    padding: 8px;
-    border-radius: 16px;
-    box-sizing: border-box;
-    gap: 5px;
-  }
-
-  .doubt-section form textarea {
-    min-height: 42px;
-    max-height: 100px;
-    padding: 8px;
-    font-size: 16px;
-    line-height: 1.4;
-    resize: none;
-  }
-
-  /* Compact camera and gallery controls */
-  .doubt-section form > div[style] {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px !important;
-    margin: 5px 0 0 !important;
-  }
-
-  .doubt-section form > div[style] button {
-    min-height: 34px;
-    padding: 6px 9px;
-    font-size: 11px;
-    border-radius: 18px;
-  }
-
-  /* Smaller Ask AI button */
-  .doubt-section form > button[type="submit"] {
-    min-height: 36px;
-    margin-top: 6px;
-    padding: 7px 16px;
-    font-size: 13px;
-  }
-
-
 /* CENTER LOGIN SCREEN */
 .auth-page {
   min-height: 100vh;
@@ -5383,190 +5057,6 @@ body,
     margin: 19px 0 !important;
   }
 }
-
-/* ==========================================
-   AI DOUBT SOLVER - CHATGPT STYLE LAYOUT FIX
-========================================== */
-
-.doubt-section {
-  height: calc(100dvh - 105px) !important;
-  min-height: 0 !important;
-  max-height: calc(100dvh - 105px) !important;
-  width: 100% !important;
-  display: flex !important;
-  flex-direction: column !important;
-  overflow: hidden !important;
-  box-sizing: border-box !important;
-  gap: 8px !important;
-}
-
-/* Give the answer/conversation maximum space */
-.doubt-section > .answer,
-.doubt-section > .saved-chat-messages {
-  flex: 1 1 0 !important;
-  min-height: 0 !important;
-  height: auto !important;
-  max-height: none !important;
-  overflow-y: auto !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
-}
-
-/* Keep the answer readable */
-.doubt-section .markdown-answer {
-  width: 100% !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
-}
-
-/* Make the question box compact */
-.doubt-section form.chat-composer {
-  flex: 0 0 auto !important;
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: 170px !important;
-  margin-top: auto !important;
-  padding: 9px 12px !important;
-  gap: 6px !important;
-  overflow: visible !important;
-  box-sizing: border-box !important;
-}
-
-/* Reduce unnecessary textarea height */
-.doubt-section .chat-composer-input {
-  height: 48px !important;
-  min-height: 48px !important;
-  max-height: 85px !important;
-  padding: 9px 12px !important;
-  box-sizing: border-box !important;
-}
-
-/* Keep photo, gallery and microphone controls compact */
-.doubt-section .chat-composer-tools {
-  display: flex !important;
-  align-items: center !important;
-  flex-wrap: wrap !important;
-  gap: 7px !important;
-  margin: 0 !important;
-}
-
-/* Compact send button */
-.doubt-section .composer-send-button {
-  min-height: 36px !important;
-  padding: 7px 15px !important;
-}
-
-/* Smaller screens */
-@media (max-width: 760px) {
-  .doubt-section {
-    height: calc(100dvh - 96px) !important;
-    max-height: calc(100dvh - 96px) !important;
-    padding: 10px !important;
-  }
-
-  .doubt-section form.chat-composer {
-    max-height: 155px !important;
-    padding: 8px !important;
-  }
-
-  .doubt-section .chat-composer-input {
-    height: 44px !important;
-    min-height: 44px !important;
-    max-height: 75px !important;
-  }
-}
-
-/* ==========================================
-   AI DOUBT SOLVER - CHATGPT STYLE LAYOUT FIX
-========================================== */
-
-.doubt-section {
-  height: calc(100dvh - 105px) !important;
-  min-height: 0 !important;
-  max-height: calc(100dvh - 105px) !important;
-  width: 100% !important;
-  display: flex !important;
-  flex-direction: column !important;
-  overflow: hidden !important;
-  box-sizing: border-box !important;
-  gap: 8px !important;
-}
-
-/* Give the answer/conversation maximum space */
-.doubt-section > .answer,
-.doubt-section > .saved-chat-messages {
-  flex: 1 1 0 !important;
-  min-height: 0 !important;
-  height: auto !important;
-  max-height: none !important;
-  overflow-y: auto !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
-}
-
-/* Keep the answer readable */
-.doubt-section .markdown-answer {
-  width: 100% !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
-}
-
-/* Make the question box compact */
-.doubt-section form.chat-composer {
-  flex: 0 0 auto !important;
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: 170px !important;
-  margin-top: auto !important;
-  padding: 9px 12px !important;
-  gap: 6px !important;
-  overflow: visible !important;
-  box-sizing: border-box !important;
-}
-
-/* Reduce unnecessary textarea height */
-.doubt-section .chat-composer-input {
-  height: 48px !important;
-  min-height: 48px !important;
-  max-height: 85px !important;
-  padding: 9px 12px !important;
-  box-sizing: border-box !important;
-}
-
-/* Keep photo, gallery and microphone controls compact */
-.doubt-section .chat-composer-tools {
-  display: flex !important;
-  align-items: center !important;
-  flex-wrap: wrap !important;
-  gap: 7px !important;
-  margin: 0 !important;
-}
-
-/* Compact send button */
-.doubt-section .composer-send-button {
-  min-height: 36px !important;
-  padding: 7px 15px !important;
-}
-
-/* Smaller screens */
-@media (max-width: 760px) {
-  .doubt-section {
-    height: calc(100dvh - 96px) !important;
-    max-height: calc(100dvh - 96px) !important;
-    padding: 10px !important;
-  }
-
-  .doubt-section form.chat-composer {
-    max-height: 155px !important;
-    padding: 8px !important;
-  }
-
-  .doubt-section .chat-composer-input {
-    height: 44px !important;
-    min-height: 44px !important;
-    max-height: 75px !important;
-  }
-}
 /* ==========================================
    AI DOUBT SOLVER - FULL SCREEN CHAT LAYOUT
 ========================================== */
@@ -5574,21 +5064,15 @@ body,
 .doubt-section {
   width: 100% !important;
   max-width: none !important;
-  height: calc(100dvh - 105px) !important;
+  height: calc(100dvh - 90px) !important;
   min-height: 0 !important;
+  max-height: calc(100dvh - 90px) !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 8px !important;
   overflow: hidden !important;
   box-sizing: border-box !important;
 }
-
-.doubt-section h2,
-.doubt-section .chat-section-heading {
-  flex: 0 0 auto !important;
-  margin-bottom: 4px !important;
-}
-
 .doubt-section .saved-chat-messages,
 .doubt-section .answer,
 .doubt-section .chat-welcome-screen {
@@ -5600,7 +5084,7 @@ body,
   overflow-y: auto !important;
   overflow-x: hidden !important;
   box-sizing: border-box !important;
-  padding: 12px 8% !important;
+  padding: 12px 5% !important;
 }
 
 .doubt-section .markdown-answer {
@@ -5613,7 +5097,7 @@ body,
   flex: 0 0 auto !important;
   width: 100% !important;
   min-height: 0 !important;
-  max-height: 145px !important;
+  max-height: 170px !important;
   margin-top: auto !important;
   padding: 8px 12px !important;
   gap: 5px !important;
@@ -5624,7 +5108,7 @@ body,
   width: 100% !important;
   height: 45px !important;
   min-height: 45px !important;
-  max-height: 65px !important;
+  max-height: 75px !important;
   padding: 8px 12px !important;
   box-sizing: border-box !important;
 }
@@ -5646,6 +5130,7 @@ body,
 @media (max-width: 760px) {
   .doubt-section {
     height: calc(100dvh - 96px) !important;
+    max-height: calc(100dvh - 96px) !important;
     padding: 10px !important;
   }
 
@@ -5656,7 +5141,7 @@ body,
   }
 
   .doubt-section form.chat-composer {
-    max-height: 140px !important;
+    max-height: 170px !important;
     padding: 7px !important;
   }
 
@@ -5664,4 +5149,272 @@ body,
     height: 42px !important;
     min-height: 42px !important;
   }
+}
+
+/* AI DOUBT SOLVER - EXPANDED ANSWER AREA */
+
+.app-main:has(.doubt-section) {
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+
+.doubt-section {
+  width: 100% !important;
+  max-width: none !important;
+  height: calc(100dvh - 75px) !important;
+  max-height: calc(100dvh - 75px) !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+.doubt-section > .answer,
+.doubt-section > .saved-chat-messages {
+  flex: 1 1 0 !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  padding: 12px 16px !important;
+  box-sizing: border-box !important;
+}
+.doubt-section .chat-composer {
+  flex-shrink: 0 !important;
+}
+
+/* AI DOUBT SOLVER - MAXIMUM ANSWER SPACE */
+
+@media (min-width: 761px) {
+  .app-layout .app-main:has(.doubt-section) {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    height: calc(100dvh - 62px) !important;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+  }
+
+  .app-layout .app-main:has(.doubt-section) > .doubt-section {
+    flex: 1 1 auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    width: 100% !important;
+  }
+
+  .doubt-section > .saved-chat-messages,
+  .doubt-section > .answer {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+  }
+}
+/* ==========================================
+   AI DOUBT SOLVER - COMPACT CHAT HEADER
+   AND COMPOSER
+========================================== */
+
+/* Compact heading */
+.doubt-section .chat-section-heading {
+  padding: 4px 0 !important;
+  margin: 0 !important;
+  gap: 8px !important;
+}
+
+.doubt-section .chat-section-heading h2 {
+  font-size: 19px !important;
+  margin: 0 !important;
+}
+
+.doubt-section .chat-section-heading p {
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+  margin: 3px 0 0 !important;
+}
+
+.doubt-section .new-chat-inline {
+  padding: 7px 11px !important;
+  font-size: 12px !important;
+}
+
+/* Compact question composer */
+.doubt-section form.chat-composer {
+  flex: 0 0 auto !important;
+  padding: 6px 9px !important;
+  gap: 5px !important;
+  margin-top: auto !important;
+  border-radius: 13px !important;
+}
+
+/* Smaller Ask Anything input */
+.doubt-section .chat-composer-input {
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 65px !important;
+  padding: 7px 11px !important;
+  font-size: 14px !important;
+}
+
+/* Compact photo, gallery and microphone controls */
+.doubt-section .chat-composer-tools {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
+  margin: 0 !important;
+}
+
+.doubt-section .composer-tool-button,
+.doubt-section .composer-mic-button {
+  min-height: 32px !important;
+  padding: 5px 9px !important;
+  font-size: 12px !important;
+}
+
+/* Compact Ask AI button */
+.doubt-section .composer-send-button {
+  min-height: 30px !important;
+  padding: 5px 12px !important;
+  font-size: 12px !important;
+  margin-top: 0 !important;
+}
+
+/* Reduce unnecessary heading and message spacing */
+.doubt-section .saved-chat-messages {
+  padding-top: 5px !important;
+  gap: 6px !important;
+}
+
+.doubt-section .saved-chat-message strong {
+  margin-bottom: 3px !important;
+}
+/* ==========================================
+   FINAL FIX — COMPACT ASK ANYTHING
+========================================== */
+
+.doubt-section form.chat-composer {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  grid-template-areas:
+    "input input"
+    "tools send" !important;
+  align-items: center !important;
+  gap: 6px 8px !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 8px 10px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+
+.doubt-section .chat-composer-input {
+  grid-area: input !important;
+  width: 100% !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  max-height: 80px !important;
+  margin: 0 !important;
+}
+
+.doubt-section .chat-composer-tools {
+  grid-area: tools !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+
+.doubt-section .composer-tool-button {
+  min-height: 32px !important;
+  padding: 5px 7px !important;
+  font-size: 11px !important;
+  white-space: nowrap !important;
+}
+
+.doubt-section .composer-mic-button {
+  width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  flex-shrink: 0 !important;
+}
+
+.doubt-section .composer-send-button {
+  grid-area: send !important;
+  justify-self: end !important;
+  min-height: 32px !important;
+  padding: 5px 10px !important;
+  margin: 0 !important;
+  white-space: nowrap !important;
+}
+
+.doubt-section form.chat-composer > p,
+.doubt-section form.chat-composer > div:not(.chat-composer-tools) {
+  grid-column: 1 / -1 !important;
+}
+
+@media (max-width: 768px) {
+  .doubt-section form.chat-composer {
+    padding: 6px !important;
+    gap: 5px !important;
+  }
+
+  .doubt-section .chat-composer-tools {
+    gap: 3px !important;
+    overflow-x: auto !important;
+  }
+
+  .doubt-section .composer-tool-button {
+    font-size: 10px !important;
+    padding: 5px !important;
+  }
+}
+/* FIX PURPLE ASK ANYTHING INPUT */
+
+.doubt-section form.chat-composer textarea,
+.doubt-section form.chat-composer input,
+.doubt-section .chat-composer-input {
+  background: rgba(177, 138, 255, 0.13) !important;
+  color: #f5edff !important;
+  border: 1px solid rgba(177, 138, 255, 0.3) !important;
+  border-radius: 12px !important;
+}
+
+.doubt-section form.chat-composer textarea::placeholder,
+.doubt-section .chat-composer-input::placeholder {
+  color: #aa9bb8 !important;
+}
+.mistake-history-heading h3 {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+}
+.simulation-chart-card h3 {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+}
+.simulation-chart-card h3 {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+}
+.simulation-explanation-card h3 {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+}
+.simulation-controls h3 {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+}
+/* What happens if you change the conditions? */
+.simulation-comparison-heading h3 {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
 }

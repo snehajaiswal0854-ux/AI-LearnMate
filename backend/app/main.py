@@ -42,9 +42,7 @@ GEMINI_MODEL = "gemini-3.1-flash-lite"
 # ==========================================
 # DATABASE
 # ==========================================
-
-DATABASE_PATH = Path(__file__).resolve().parents[1] / "learnmate.db"
-
+DATABASE_PATH = Path(__file__).resolve().parent / "learnmate.db"
 
 def get_db():
     connection = sqlite3.connect(DATABASE_PATH)

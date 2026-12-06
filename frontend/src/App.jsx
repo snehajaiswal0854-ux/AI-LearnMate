@@ -93,51 +93,38 @@ onCompletionChange?.(itemKey, newCompleted);
     setLessonError("");
     setLessonOpen(true);
 
-    const lessonPrompt = `
-You are an expert, friendly, and fun programming teacher.
+   const lessonPrompt = `
+You are AI LearnMate, a friendly and knowledgeable general-purpose learning tutor.
 
-Main subject: ${roadmapTopic}
-Week: ${week}
-Lesson topic: ${item}
+Main subject: $DIL0
+Week: $DIL1
+Lesson topic: $DIL2
 
-Create a complete beginner-friendly interactive learning lesson.
+IMPORTANT RULES:
+- Teach the exact subject and topic requested.
+- Do not assume the student is learning programming.
+- Do not introduce Python or any other programming language unless the topic requires it or the student explicitly asks for it.
+- Use examples relevant to the actual subject.
+- If the topic is mathematics, explain the mathematical concepts.
+- If the topic is physics, explain the scientific concepts.
+- If the topic is programming, use the programming language relevant to the request.
+- Never change the subject or introduce unrelated topics.
 
-Use emojis in headings and explanations.
+Create a complete, beginner-friendly lesson with:
 
 ## 🎯 1. What You Will Learn
-Explain the learning goals.
-
 ## 📚 2. Simple Explanation
-Explain the topic step by step for a beginner.
-
 ## 🌍 3. Real-Life Example
-Give an interesting everyday example.
-
-## 💡 4. Fun Fact
-Share one surprising fact about this topic.
-
-## 💻 5. Practical Programming Example
-Give a programming example with code, if relevant.
-Explain the code line by line.
-
+## 💡 4. Interesting Fact
+## 📝 5. Worked Example (relevant to the subject)
 ## ⭐ 6. Important Points
-List important things to remember.
-
 ## ⚠️ 7. Common Mistakes
-Explain common beginner mistakes.
-
 ## 🧠 8. Quick Challenge
-Give one small question. Do not reveal the answer.
-
 ## 🚀 9. Practice Yourself
-Give two practical tasks. Do not reveal their solutions.
-
 ## 🌟 10. Learning Tip
-Give one useful learning tip.
 
-Make the lesson detailed, friendly, and enjoyable.
+Use simple language, clear explanations, and helpful examples.
 `;
-
     try {
       const response = await fetch(`${API_URL}/ask`, {
         method: "POST",
@@ -158,7 +145,7 @@ Make the lesson detailed, friendly, and enjoyable.
       setLessonLoading(false);
     }
   };
-
+  
   const handleAsk = async (e) => {
     e.preventDefault();
 
@@ -168,23 +155,65 @@ Make the lesson detailed, friendly, and enjoyable.
     setQuestion("");
     setError("");
 
-    const history = conversation
-      .map((message) => `${message.role}: ${message.content}`)
-      .join("\n");
-
+    const history = chatMessages
+  .map((message) => `${message.role}: ${message.content}`)
+  .join("\n");
     setLoading(true);
 
     const fullQuestion = `
-You are a friendly personal AI tutor.
+You are AI LearnMate, a knowledgeable and friendly general-purpose tutor.
 
-Main learning subject: ${roadmapTopic}
-Week: ${week}
-Selected topic or task: ${item}
+LEARNING CONTEXT:
+You are answering a general question from the AI Doubt Solver.
+Do not assume any roadmap topic, week, or learning task.
+Use the student's actual question and the main chat history.
+IMPORTANT INSTRUCTIONS:
+RESPONSE STYLE RULES:
 
-Teach the student step by step in simple beginner-friendly language.
-Use examples, emojis, and code where useful.
-Answer the exact question.
-For follow-up questions, use the previous conversation.
+1. Understand what the student actually wants before answering.
+
+2. If the student enters only a topic, such as "Semiconductor",
+   "Orthogonal Trajectories", or "Newton's Laws",
+   treat it as a request to learn that topic.
+   Provide a complete, detailed, beginner-friendly lesson.
+
+3. For a topic-learning request, explain:
+   - Introduction and basic concepts
+   - Definitions and fundamental principles
+   - Types and classifications, where applicable
+   - Working principles and step-by-step explanations
+   - Important formulas and their meanings
+   - Relevant diagrams described in words, where useful
+   - Detailed examples and applications
+   - Important points to remember
+
+4. If the student specifically asks only for a formula,
+   give the formula directly. Do not provide a complete lesson.
+
+5. If the student asks for a derivation, provide the derivation
+   step by step.
+
+6. If the student asks for a definition, give the definition
+   and a brief explanation.
+
+7. If the student asks for a numerical problem, solve it
+   step by step.
+
+8. Follow explicit instructions such as "briefly", "in detail",
+   "with examples", or "step by step".
+
+9. Never assume that the subject is programming.
+   Never introduce Python unless requested or relevant.
+
+10. Never answer a different topic from the one the student asked.
+- First identify the exact subject and topic in the student's question.
+- Answer the student's actual question directly and accurately.
+- Never assume the student is asking about programming.
+- Never introduce Python or another programming language unless explicitly requested or genuinely necessary for the topic.
+- Use explanations, examples, formulas, and terminology appropriate to the requested subject.
+- Do not replace the requested topic with another topic.
+- For follow-up questions, use the previous conversation while staying on the same subject unless the student changes it.
+- If the question is unclear, ask a brief clarification instead of guessing.
 
 Previous conversation:
 ${history || "No previous questions."}
@@ -2133,6 +2162,52 @@ useEffect(() => {
 }, [token]);
 
 // ======================================
+// RESTORE LOGGED-IN USER
+// ======================================
+
+useEffect(() => {
+  if (!token) {
+    setUser(null);
+    return;
+  }
+
+  let cancelled = false;
+
+  const restoreUser = async () => {
+    try {
+      const response = await fetch(`${API_URL}/auth/me`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        if (response.status === 401 && !cancelled) {
+          localStorage.removeItem("learnmate_token");
+          sessionStorage.removeItem("learnmate_token");
+          setToken("");
+          setUser(null);
+        }
+        return;
+      }
+
+      const data = await response.json();
+
+      if (!cancelled) {
+        setUser(data.user || null);
+      }
+    } catch (error) {
+      console.error("Unable to restore user:", error);
+    }
+  };
+
+  restoreUser();
+
+  return () => {
+    cancelled = true;
+  };
+}, [token]);
+// ======================================
 // AUTHENTICATION
 // ======================================
 
@@ -4004,29 +4079,31 @@ setChatMessages((previous) => [
             </section>
           )}
 
-          {/* PAGE BACK / FORWARD NAVIGATION */}
-<div className="page-history-controls">
-  <button
-    type="button"
-    onClick={goBack}
-    disabled={historyIndex === 0}
-    aria-label="Go to previous page"
-  >
-    ← Back
-  </button>
+{/* PAGE BACK / FORWARD NAVIGATION */}
+{activePage !== "doubt" && (
+  <div className="page-history-controls">
+    <button
+      type="button"
+      onClick={goBack}
+      disabled={historyIndex === 0}
+      aria-label="Go to previous page"
+    >
+      ← Back
+    </button>
 
-  <button
-    type="button"
-    onClick={goForward}
-    disabled={historyIndex === pageHistory.length - 1}
-    aria-label="Go to next page"
-  >
-    Forward →
-  </button>
-</div>
+    <button
+      type="button"
+      onClick={goForward}
+      disabled={historyIndex === pageHistory.length - 1}
+      aria-label="Go to next page"
+    >
+      Forward →
+    </button>
+  </div>
+)}
 
-          {/* HOME PAGE */}
-          {activePage === "home" && (
+{/* HOME PAGE */}
+{activePage === "home" && (
             <section className="home-dashboard">
               <section className="home-hero">
                 <div className="home-hero-copy">
