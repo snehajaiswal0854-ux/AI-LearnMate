@@ -42,7 +42,7 @@ GEMINI_MODEL = "gemini-3.1-flash-lite"
 # ==========================================
 # DATABASE
 # ==========================================
-DATABASE_PATH = Path(__file__).resolve().parent / "learnmate.db"
+DATABASE_PATH = Path(__file__).resolve().parents[1] / "learnmate.db"
 
 def get_db():
     connection = sqlite3.connect(DATABASE_PATH)
@@ -144,7 +144,48 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# ==========================================
+# ADMIN — REGISTERED VISITORS
+# ==========================================
 
+@app.get("/admin/visitors")
+def get_admin_visitors(
+    current_user=Depends(get_current_user)
+):
+    admin_email = os.getenv("ADMIN_EMAIL", "").strip().lower()
+    current_email = (current_user["email"] or "").strip().lower()
+
+    if not admin_email:
+        raise HTTPException(
+            status_code=500,
+            detail="Admin email is not configured."
+        )
+
+    if current_email != admin_email:
+        raise HTTPException(
+            status_code=403,
+            detail="You are not authorized to access this page."
+        )
+
+    connection = get_db()
+
+    try:
+        visitors = connection.execute(
+            """
+            SELECT id, name, email, created_at
+            FROM users
+            ORDER BY created_at DESC
+            """
+        ).fetchall()
+
+        return {
+            "total_users": len(visitors),
+            "visitors": [dict(visitor) for visitor in visitors]
+        }
+
+    finally:
+        connection.close()
+        
 # ==========================================
 # REQUEST MODELS
 # ==========================================
