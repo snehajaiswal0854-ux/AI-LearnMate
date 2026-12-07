@@ -6,6 +6,7 @@ import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
 
 import { checkBackend } from "./services/api";
+import { Analytics } from "@vercel/analytics/react";
 import "./App.css";
 
 const API_URL = "https://ai-learnmate-6q4b.onrender.com";
@@ -6635,7 +6636,11 @@ setChatMessages((previous) => [
               )}
             </section>
           )}
-        </main>
+                </main>
+
+        {/* VERCEL WEB ANALYTICS */}
+        <Analytics />
+
       </div>
     </div>
   );
