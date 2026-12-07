@@ -607,6 +607,17 @@ def register(data: RegisterRequest):
         connection.close()
 
     return create_auth_response(user)
+
+# =====================================================
+# RESTORE LOGGED-IN USER
+# =====================================================
+
+@router.get("/me")
+def get_me(current_user=Depends(get_current_user)):
+    return {
+        "user": public_user(current_user)
+    }
+
 # =====================================================
 # EMAIL LOGIN
 # =====================================================
