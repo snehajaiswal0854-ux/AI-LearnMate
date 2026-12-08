@@ -462,7 +462,10 @@ select:focus-visible {
     radial-gradient(circle at 83% 20%, #ffffffb5, transparent 27%),
     radial-gradient(circle at 100% 100%, #b9a4f65c, transparent 40%),
     linear-gradient(115deg, #e8e1ff, #ded4ff 55%, #eeeaff);
-  box-shadow: 0 12px 32px rgba(75, 53, 145, .09);
+ box-shadow:
+  0 12px 32px rgba(75, 53, 145, .13),
+  0 0 35px rgba(177, 138, 255, .16),
+  inset 0 1px 0 rgba(255, 255, 255, .65);
 }
 
 .home-hero::before,
@@ -657,13 +660,19 @@ select:focus-visible {
   border: 1px solid #e8e2f2;
   border-radius: 17px;
   background: linear-gradient(145deg, #fff, #faf8ff);
-  box-shadow: 0 6px 20px rgba(55, 38, 112, .045);
+ box-shadow:
+  0 9px 25px #00000028,
+  0 0 18px #9b7cfb18,
+  inset 0 1px 0 #ffffff12 !important;
   transition: transform .22s ease, box-shadow .22s ease;
 }
 
 .home-stat-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 12px 28px rgba(55, 38, 112, .09);
+  box-shadow:
+  0 12px 30px #00000040,
+  0 0 24px #9b7cfb30,
+  0 0 32px #12a9b418 !important;
 }
 
 .stat-icon {
@@ -1382,7 +1391,11 @@ p {
     radial-gradient(circle at 100% 100%, #12a9b42a, transparent 35%),
     linear-gradient(115deg, #192342, #242044 60%, #153142) !important;
   border: 1px solid #9b84e14a !important;
-  box-shadow: 0 16px 40px #00000035 !important;
+  box-shadow:
+  0 16px 40px #00000035,
+  0 0 28px #9b7cfb25,
+  0 0 45px #12a9b418,
+  inset 0 1px 0 #ffffff18 !important;
 }
 
 .home-hero-copy h2 {
@@ -1478,31 +1491,41 @@ p {
 .home-panel {
   background: linear-gradient(145deg, #17233a, #10192b) !important;
   border: 1px solid #a49ac52b !important;
-  box-shadow: 0 9px 27px #0000002a !important;
+ box-shadow:
+  0 9px 27px #0000002a,
+  0 0 22px #9b7cfb1c,
+  0 0 30px #12a9b412,
+  inset 0 1px 0 #ffffff12 !important;
 }
 
 .home-panel:hover {
-  box-shadow: 0 13px 32px #00000040 !important;
+ box-shadow:
+  0 13px 32px #00000040,
+  0 0 28px #9b7cfb30,
+  0 0 36px #12a9b41c,
+  inset 0 1px 0 #ffffff18 !important;
 }
 
 .home-panel-heading h3 {
   color: #f0edff !important;
+  text-shadow: 0 0 14px #9b7cfb35;
 }
-
 .home-panel-heading p {
   color: #9da8c1 !important;
+  text-shadow: 0 0 10px #9b7cfb20;
 }
 
 .panel-kicker {
   color: #b19af6 !important;
+  text-shadow: 0 0 12px #9b7cfb45;
 }
-
 .panel-heading-mark,
 .continue-icon {
   background: #7351c94a !important;
   color: #d1bfff !important;
+  box-shadow: 0 0 18px #9b7cfb30;
+  border: 1px solid #b19af630;
 }
-
 /* STUDY FLOW */
 
 .study-flow-item {
@@ -1998,9 +2021,11 @@ body,
     radial-gradient(ellipse at 78% 15%, #9c73ed52, transparent 28%),
     radial-gradient(ellipse at 100% 100%, #16a7ae35, transparent 38%),
     linear-gradient(115deg, #171e3b, #272047 53%, #123346) !important;
-  box-shadow:
-    0 18px 48px #00000045,
-    inset 0 1px 0 #ffffff12 !important;
+box-shadow:
+  0 18px 48px #00000045,
+  0 0 30px #9c73ed30,
+  0 0 45px #16a7ae20,
+  inset 0 1px 0 #ffffff25 !important;
 }
 
 .home-hero-copy h2 {
@@ -2143,26 +2168,26 @@ body,
 
 .home-panel:hover {
   border-color: #a48bf64a !important;
-  box-shadow: 0 15px 38px #00000040 !important;
+ box-shadow:
+  0 13px 32px #00000040,
+  0 0 28px #9b7cfb30,
+  0 0 36px #12a9b41c,
+  inset 0 1px 0 #ffffff18 !important;
 }
 
 .home-panel-heading h3 {
   color: #f4f0ff !important;
+  text-shadow: 0 0 14px #9b7cfb35;
 }
 
 .home-panel-heading p {
   color: #aab4ca !important;
+  text-shadow: 0 0 10px #9b7cfb20;
 }
-
 .panel-kicker {
   color: #b29af6 !important;
   letter-spacing: 1.5px !important;
-}
-
-.panel-heading-mark {
-  background: linear-gradient(140deg, #6745c5, #302653) !important;
-  color: #e4d8ff !important;
-  box-shadow: 0 5px 15px #6745c533;
+  text-shadow: 0 0 12px #9b7cfb45;
 }
 
 /* Study flow: premium interactive rows */
@@ -2456,7 +2481,11 @@ body,
   position: relative;
   overflow: hidden;
   border: 1px solid rgba(177, 138, 255, 0.2);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+  box-shadow:
+  0 12px 40px rgba(0, 0, 0, 0.22),
+  0 0 30px rgba(156, 115, 237, 0.18),
+  0 0 45px rgba(22, 167, 174, 0.12),
+  inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .home-hero::after {
@@ -2483,7 +2512,11 @@ body,
 .home-panel:hover {
   transform: translateY(-4px);
   border-color: rgba(177, 138, 255, 0.4);
-  box-shadow: 0 14px 35px rgba(0, 0, 0, 0.28);
+  box-shadow:
+  0 13px 32px #00000040,
+  0 0 28px #9b7cfb30,
+  0 0 36px #12a9b41c,
+  inset 0 1px 0 #ffffff18 !important;
 }
 
 /* Stat icons */
