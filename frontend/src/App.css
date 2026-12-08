@@ -5664,3 +5664,162 @@ box-shadow:
     animation: none !important;
   }
 }
+
+/* ==========================================
+   AI LEARNMATE — EXTRA BRIGHT NEON GLOW
+   Visual target: User-provided dashboard image
+========================================== */
+
+/* 1. BRIGHT PURPLE + CYAN WELCOME BANNER */
+.home-dashboard .home-hero {
+  border: 1.5px solid #bd8aff !important;
+
+  background:
+    radial-gradient(ellipse at 75% 5%, #d946ef88, transparent 35%),
+    radial-gradient(ellipse at 100% 100%, #06eaff88, transparent 42%),
+    radial-gradient(ellipse at 35% 100%, #6d28d988, transparent 48%),
+    linear-gradient(115deg, #24105f, #171d66 52%, #064b72) !important;
+
+  box-shadow:
+    0 0 18px #a855f788,
+    0 0 38px #9333ea77,
+    0 0 65px #06b6d455,
+    inset 0 1px 0 #ffffff66 !important;
+}
+
+/* Welcome heading and description */
+.home-dashboard .home-hero-copy h2 {
+  color: #ffffff !important;
+  text-shadow: 0 0 22px #ffffff55;
+}
+
+.home-dashboard .home-hero-copy p {
+  color: #ffffff !important;
+}
+
+.home-dashboard .home-eyebrow {
+  color: #f0abfc !important;
+  text-shadow: 0 0 18px #e879f9aa;
+}
+
+/* 2. BRIGHT STATISTIC CARDS */
+.home-dashboard .home-stat-card {
+  border-width: 1.5px !important;
+
+  box-shadow:
+    0 10px 28px #00000055,
+    0 0 22px #a855f755,
+    0 0 38px #06b6d433,
+    inset 0 1px 0 #ffffff55 !important;
+}
+
+.home-dashboard .home-stat-card:hover {
+  transform: translateY(-5px) !important;
+
+  box-shadow:
+    0 15px 35px #00000066,
+    0 0 30px #c084fcaa,
+    0 0 48px #06b6d466,
+    inset 0 1px 0 #ffffff77 !important;
+}
+
+.home-dashboard .home-stat-card strong {
+  color: #ffffff !important;
+  text-shadow: 0 0 18px #ffffff66;
+}
+
+.home-dashboard .home-stat-card p {
+  color: #ffffff !important;
+}
+
+/* Purple card */
+.home-dashboard .home-stat-card.stat-violet {
+  border-color: #d8a2ff !important;
+  box-shadow:
+    0 0 22px #a855f7aa,
+    0 0 42px #9333ea66 !important;
+}
+
+/* Blue card */
+.home-dashboard .home-stat-card.stat-blue {
+  border-color: #55dfff !important;
+  box-shadow:
+    0 0 22px #0ea5e9aa,
+    0 0 42px #06b6d466 !important;
+}
+
+/* Green card */
+.home-dashboard .home-stat-card.stat-green {
+  border-color: #54ffc1 !important;
+  box-shadow:
+    0 0 22px #10b981aa,
+    0 0 42px #00ffb366 !important;
+}
+
+/* Amber card */
+.home-dashboard .home-stat-card.stat-amber {
+  border-color: #ffd166 !important;
+  box-shadow:
+    0 0 22px #f59e0baa,
+    0 0 42px #fbbf2466 !important;
+}
+
+/* 3. CONTENT PANELS */
+.home-dashboard .home-panel {
+  border-color: #9b83ff !important;
+
+  box-shadow:
+    0 10px 30px #00000055,
+    0 0 20px #8b5cf655,
+    0 0 38px #06b6d422,
+    inset 0 1px 0 #ffffff33 !important;
+}
+
+.home-dashboard .home-panel:hover {
+  border-color: #c4b5fd !important;
+
+  box-shadow:
+    0 14px 36px #00000066,
+    0 0 30px #a855f799,
+    0 0 45px #06b6d455 !important;
+}
+
+/* Panel text */
+.home-dashboard .home-panel-heading h3 {
+  color: #ffffff !important;
+  text-shadow: 0 0 16px #c4b5fd66;
+}
+
+.home-dashboard .home-panel-heading p {
+  color: #e2e8ff !important;
+}
+
+/* 4. BUTTON GLOW */
+.home-dashboard button {
+  transition: all 0.25s ease !important;
+}
+
+.home-dashboard button:hover {
+  filter: brightness(1.25) saturate(1.2) !important;
+}
+
+/* 5. SUBTLE AURORA LIGHT ANIMATION */
+@keyframes learnmateAuroraPulse {
+  0%, 100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.12);
+  }
+}
+
+.home-dashboard .home-hero {
+  animation: learnmateAuroraPulse 5s ease-in-out infinite;
+}
+
+/* Respect reduced-motion settings */
+@media (prefers-reduced-motion: reduce) {
+  .home-dashboard .home-hero {
+    animation: none !important;
+  }
+}
