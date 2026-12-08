@@ -5451,3 +5451,216 @@ box-shadow:
     color: #000000 !important;
     -webkit-text-fill-color: #000000 !important;
 }
+
+/* ==========================================
+   AI LEARNMATE — PREMIUM NEON AURORA THEME
+   Brighter lighting, same dark identity
+   ========================================== */
+
+/* WELCOME HERO */
+
+.home-dashboard .home-hero {
+  border: 1px solid #a78bfa !important;
+  background:
+    radial-gradient(ellipse at 78% 8%, #a855f755, transparent 32%),
+    radial-gradient(ellipse at 100% 100%, #06b6d455, transparent 42%),
+    radial-gradient(ellipse at 45% 110%, #4f46e555, transparent 45%),
+    linear-gradient(115deg, #171642, #25205b 53%, #103b58) !important;
+  box-shadow:
+    0 18px 48px #00000055,
+    0 0 25px #9333ea66,
+    0 0 55px #06b6d433,
+    inset 0 1px 0 #ffffff35 !important;
+}
+
+.home-dashboard .home-hero-copy h2 {
+  color: #ffffff !important;
+  text-shadow: 0 0 18px #c084fc55;
+}
+
+.home-dashboard .home-hero-copy p {
+  color: #e0e7ff !important;
+}
+
+.home-dashboard .home-eyebrow {
+  color: #d8b4fe !important;
+  text-shadow: 0 0 15px #c084fc88;
+}
+
+/* HERO BUTTON */
+
+.home-dashboard .home-hero button {
+  box-shadow:
+    0 0 18px #9333ea88,
+    0 0 35px #7c3aed55 !important;
+  transition: all .25s ease !important;
+}
+
+.home-dashboard .home-hero button:hover {
+  filter: brightness(1.2);
+  box-shadow:
+    0 0 25px #c084fcaa,
+    0 0 45px #7c3aed88 !important;
+}
+
+/* STATISTICS — FOUR GLOWING CARDS */
+
+.home-dashboard .home-stat-card {
+  border: 1px solid #a78bfa77 !important;
+  box-shadow:
+    0 10px 28px #00000055,
+    0 0 22px #8b5cf633,
+    inset 0 1px 0 #ffffff30 !important;
+  transition: transform .25s ease, box-shadow .25s ease !important;
+}
+
+.home-dashboard .home-stat-card:hover {
+  transform: translateY(-5px);
+  box-shadow:
+    0 15px 35px #00000055,
+    0 0 32px #a78bfa88,
+    inset 0 1px 0 #ffffff55 !important;
+}
+
+/* PURPLE CARD */
+
+.home-dashboard .home-stat-card.stat-violet {
+  background:
+    radial-gradient(circle at 90% 10%, #c084fc55, transparent 45%),
+    linear-gradient(145deg, #35106d, #171b3e) !important;
+  border-color: #c084fc !important;
+  box-shadow: 0 0 24px #a855f755 !important;
+}
+
+/* BLUE CARD */
+
+.home-dashboard .home-stat-card.stat-blue {
+  background:
+    radial-gradient(circle at 90% 10%, #38bdf855, transparent 45%),
+    linear-gradient(145deg, #073e75, #111d43) !important;
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 24px #0ea5e955 !important;
+}
+
+/* GREEN CARD */
+
+.home-dashboard .home-stat-card.stat-green {
+  background:
+    radial-gradient(circle at 90% 10%, #34d39955, transparent 45%),
+    linear-gradient(145deg, #075b4c, #102c3c) !important;
+  border-color: #34d399 !important;
+  box-shadow: 0 0 24px #10b98155 !important;
+}
+
+/* GOLD CARD */
+
+.home-dashboard .home-stat-card.stat-amber {
+  background:
+    radial-gradient(circle at 90% 10%, #fbbf2455, transparent 45%),
+    linear-gradient(145deg, #654014, #282039) !important;
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 24px #f59e0b55 !important;
+}
+
+/* STAT TEXT */
+
+.home-dashboard .home-stat-card p {
+  color: #e0e7ff !important;
+}
+
+.home-dashboard .home-stat-card strong {
+  color: #ffffff !important;
+  text-shadow: 0 0 15px #ffffff33;
+}
+
+.home-dashboard .stat-caption {
+  color: #cbd5e1 !important;
+}
+
+/* CONTENT PANELS */
+
+.home-dashboard .home-panel {
+  border: 1px solid #8b7bcf88 !important;
+  background:
+    radial-gradient(ellipse at 95% 0%, #8b5cf633, transparent 40%),
+    linear-gradient(145deg, #172747, #10182d) !important;
+  box-shadow:
+    0 10px 30px #00000044,
+    0 0 20px #8b5cf622,
+    inset 0 1px 0 #ffffff22 !important;
+  transition: box-shadow .25s ease, border-color .25s ease !important;
+}
+
+.home-dashboard .home-panel:hover {
+  border-color: #a78bfa !important;
+  box-shadow:
+    0 14px 35px #00000055,
+    0 0 30px #8b5cf655,
+    inset 0 1px 0 #ffffff33 !important;
+}
+
+/* PANEL HEADINGS */
+
+.home-dashboard .home-panel-heading h3 {
+  color: #ffffff !important;
+  text-shadow: 0 0 14px #c4b5fd44;
+}
+
+.home-dashboard .home-panel-heading p {
+  color: #cbd5e1 !important;
+}
+
+.home-dashboard .panel-kicker {
+  color: #c4b5fd !important;
+  text-shadow: 0 0 12px #a78bfa66;
+}
+
+/* PANEL ICONS */
+
+.home-dashboard .panel-heading-mark,
+.home-dashboard .continue-icon {
+  background: #7c3aed66 !important;
+  color: #e9d5ff !important;
+  box-shadow: 0 0 18px #a855f755 !important;
+}
+
+/* CONNECTION STATUS */
+
+.home-dashboard .connection-pill {
+  box-shadow: 0 0 15px #38bdf833;
+}
+
+/* BUTTON HOVER */
+
+.home-dashboard button {
+  transition: filter .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.home-dashboard button:hover {
+  filter: brightness(1.12);
+}
+
+/* SUBTLE GLITTER EFFECT */
+
+@keyframes learnmateGlow {
+  0%, 100% {
+    opacity: .55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.home-dashboard .home-eyebrow,
+.home-dashboard .panel-kicker {
+  animation: learnmateGlow 3s ease-in-out infinite;
+}
+
+/* ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+  .home-dashboard .home-eyebrow,
+  .home-dashboard .panel-kicker {
+    animation: none !important;
+  }
+}
