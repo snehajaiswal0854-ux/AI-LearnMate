@@ -5823,3 +5823,164 @@ box-shadow:
     animation: none !important;
   }
 }
+
+/* =========================================
+   AI LEARNMATE — LEARNING SECTIONS GLOW
+========================================= */
+
+/* LEARNING STREAK */
+.learning-streak-panel {
+  border: 1px solid #a78bfa !important;
+  box-shadow:
+    0 0 18px #8b5cf655,
+    0 0 35px #06b6d433,
+    inset 0 1px 0 #ffffff22 !important;
+}
+
+.streak-panel-header h3,
+.streak-weekly-heading h4 {
+  color: #ffffff !important;
+  text-shadow: 0 0 14px #a78bfa88;
+}
+
+.streak-eyebrow {
+  color: #c4b5fd !important;
+}
+
+.streak-flame {
+  filter: drop-shadow(0 0 12px #fb923c);
+}
+
+.streak-metric-card {
+  border: 1px solid #a78bfa88 !important;
+  box-shadow: 0 0 18px #8b5cf644 !important;
+}
+
+.streak-metric-card strong {
+  color: #ffffff !important;
+  text-shadow: 0 0 14px #a78bfa99;
+}
+
+.streak-chart-bar.active {
+  box-shadow: 0 0 14px #22d3ee99 !important;
+}
+
+.streak-weekly-badge {
+  box-shadow: 0 0 14px #06b6d455;
+}
+
+.streak-encouragement {
+  text-shadow: 0 0 12px #c084fc77;
+}
+
+/* STUDY FLOW */
+.study-flow-panel {
+  box-shadow: 0 0 22px #8b5cf644 !important;
+}
+
+.study-flow-item {
+  border: 1px solid #8b5cf655 !important;
+  transition: all 0.25s ease !important;
+}
+
+.study-flow-item:hover {
+  border-color: #c4b5fd !important;
+  box-shadow:
+    0 0 18px #8b5cf688,
+    0 0 30px #06b6d433 !important;
+  transform: translateY(-3px);
+}
+
+.flow-number {
+  text-shadow: 0 0 12px #a78bfa;
+}
+
+.flow-copy strong {
+  color: #ffffff !important;
+}
+
+/* QUICK ACTIONS */
+.quick-actions-panel {
+  box-shadow: 0 0 22px #06b6d444 !important;
+}
+
+.quick-action {
+  border: 1px solid #38bdf866 !important;
+  transition: all 0.25s ease !important;
+}
+
+.quick-action:hover {
+  border-color: #67e8f9 !important;
+  box-shadow:
+    0 0 18px #06b6d488,
+    0 0 32px #8b5cf455 !important;
+  transform: translateY(-4px);
+}
+
+.quick-action strong {
+  color: #ffffff !important;
+}
+
+.quick-action-icon {
+  filter: drop-shadow(0 0 8px currentColor);
+}
+
+.quick-action-arrow {
+  text-shadow: 0 0 12px #67e8f9;
+}
+
+/* RECENT QUIZ ACTIVITY */
+.recent-quizzes-panel {
+  box-shadow: 0 0 22px #0ea5e944 !important;
+}
+
+.recent-quiz-row {
+  border-bottom: 1px solid #8b5cf633 !important;
+}
+
+.recent-quiz-copy strong,
+.recent-quiz-result strong {
+  color: #ffffff !important;
+}
+
+.mini-progress-track {
+  box-shadow: 0 0 10px #06b6d455;
+}
+
+.mini-progress-track span {
+  box-shadow: 0 0 12px #22d3eeaa;
+}
+
+.empty-activity-state {
+  text-shadow: 0 0 10px #a78bfa44;
+}
+
+/* KEEP YOUR MOMENTUM */
+.next-steps-panel {
+  border-color: #a78bfa88 !important;
+  box-shadow:
+    0 0 20px #8b5cf655,
+    0 0 32px #06b6d433 !important;
+}
+
+.next-step-copy {
+  color: #f1f5ff !important;
+}
+
+.next-steps-panel button {
+  transition: all 0.25s ease !important;
+}
+
+.next-steps-panel button:hover {
+  filter: brightness(1.2) !important;
+  box-shadow: 0 0 18px #8b5cf677 !important;
+}
+
+/* ACCESSIBILITY */
+@media (prefers-reduced-motion: reduce) {
+  .study-flow-item,
+  .quick-action,
+  .next-steps-panel button {
+    transition: none !important;
+  }
+}
