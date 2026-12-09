@@ -5984,3 +5984,781 @@ box-shadow:
     transition: none !important;
   }
 }
+
+/* =====================================
+   STUDY FLOW — PREMIUM NEON DESIGN
+===================================== */
+
+.home-panel.study-flow-panel {
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid #a855f7 !important;
+  border-radius: 22px !important;
+  background:
+    radial-gradient(ellipse at 0% 0%, #9333ea30, transparent 48%),
+    radial-gradient(ellipse at 100% 100%, #06b6d425, transparent 48%),
+    linear-gradient(135deg, #101638, #101d42 55%, #082b45) !important;
+  box-shadow:
+    0 0 16px #a855f755,
+    0 0 32px #06b6d433,
+    inset 0 1px 0 #ffffff22 !important;
+}
+
+.study-flow-panel .panel-kicker {
+  color: #e879f9 !important;
+  text-shadow: 0 0 14px #d946ef99;
+  letter-spacing: 2px;
+}
+
+.study-flow-panel .home-panel-heading h3 {
+  color: #ffffff !important;
+  text-shadow: 0 0 16px #a78bfa88;
+}
+
+.study-flow-panel .home-panel-heading p {
+  color: #dbeafe !important;
+}
+
+.study-flow-panel .panel-heading-mark {
+  color: #67e8f9 !important;
+  text-shadow: 0 0 18px #06b6d4aa;
+}
+
+.study-flow-list .study-flow-item {
+  border: 1px solid #8b5cf677 !important;
+  border-radius: 15px !important;
+  background: linear-gradient(
+    110deg,
+    #6422a733,
+    #123b6b55,
+    #07598533
+  ) !important;
+  box-shadow:
+    0 0 12px #8b5cf633,
+    inset 0 1px 0 #ffffff22 !important;
+  transition: all 0.25s ease !important;
+}
+
+.study-flow-list .study-flow-item:hover {
+  border-color: #67e8f9 !important;
+  box-shadow:
+    0 0 18px #a855f799,
+    0 0 30px #06b6d455 !important;
+  filter: brightness(1.15);
+}
+
+/* STUDY FLOW — CARD CONTENT */
+
+.study-flow-list .flow-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  height: 42px;
+  border: 1px solid #c084fc99;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #7e22ce, #2563eb);
+  color: #ffffff !important;
+  font-weight: 800;
+  text-shadow: 0 0 12px #ffffff88;
+  box-shadow:
+    0 0 12px #a855f777,
+    inset 0 1px 0 #ffffff55;
+}
+
+.study-flow-list .flow-copy {
+  color: #ffffff !important;
+}
+
+.study-flow-list .flow-copy strong {
+  display: block;
+  color: #ffffff !important;
+  font-size: 15px;
+  text-shadow: 0 0 10px #c084fc55;
+}
+
+.study-flow-list .flow-copy small {
+  display: block;
+  color: #dbeafe !important;
+  line-height: 1.6;
+}
+
+.study-flow-list .flow-arrow {
+  color: #67e8f9 !important;
+  font-size: 23px;
+  text-shadow:
+    0 0 10px #06b6d4,
+    0 0 20px #06b6d488;
+  transition: transform 0.25s ease;
+}
+
+.study-flow-list .study-flow-item:hover .flow-arrow {
+  transform: translateX(5px);
+}
+
+.study-flow-list .study-flow-item:focus-visible {
+  outline: 2px solid #67e8f9 !important;
+  outline-offset: 4px;
+}
+
+/* =========================================
+   CONTINUE LEARNING — NEON AURORA DESIGN
+========================================= */
+
+.home-panel.continue-panel {
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid #a855f7 !important;
+  border-radius: 22px !important;
+  background:
+    radial-gradient(ellipse at 10% 0%, #a855f744, transparent 45%),
+    radial-gradient(ellipse at 100% 100%, #06b6d433, transparent 45%),
+    linear-gradient(135deg, #101638, #111d42 55%, #082b45) !important;
+  box-shadow:
+    0 0 18px #a855f766,
+    0 0 38px #06b6d433,
+    inset 0 1px 0 #ffffff33 !important;
+}
+
+.continue-panel .panel-kicker {
+  color: #e879f9 !important;
+  text-shadow: 0 0 14px #d946ef99;
+  letter-spacing: 2px;
+}
+
+.continue-panel .home-panel-heading h3 {
+  color: #ffffff !important;
+  text-shadow: 0 0 16px #a78bfa99;
+}
+
+.continue-panel .continue-icon {
+  color: #67e8f9 !important;
+  text-shadow: 0 0 18px #06b6d4;
+  filter: drop-shadow(0 0 8px #06b6d4);
+}
+
+.continue-panel .continue-course-art {
+  filter: drop-shadow(0 0 18px #8b5cf799);
+}
+
+.continue-panel .course-art-core {
+  border: 1px solid #67e8f9 !important;
+  background: linear-gradient(135deg, #7e22ce, #075985) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 0 20px #a855f799,
+    0 0 35px #06b6d466,
+    inset 0 0 15px #ffffff33 !important;
+}
+
+.continue-panel .course-art-ring {
+  border-color: #a78bfa99 !important;
+  box-shadow: 0 0 15px #8b5cf666;
+}
+
+.continue-panel h4 {
+  color: #ffffff !important;
+  text-shadow: 0 0 12px #a78bfa66;
+}
+
+.continue-panel .continue-description {
+  color: #dbeafe !important;
+}
+
+.continue-panel .continue-progress-track {
+  overflow: hidden;
+  border: 1px solid #8b5cf666 !important;
+  background: #080f2b !important;
+  box-shadow: 0 0 12px #8b5cf644;
+}
+
+.continue-panel .continue-progress-track span {
+  background: linear-gradient(90deg, #a855f7, #6366f1, #22d3ee) !important;
+  box-shadow: 0 0 14px #22d3eeaa;
+}
+
+.continue-panel .continue-progress-meta {
+  color: #cbd5ff !important;
+}
+
+.continue-panel .continue-progress-meta strong {
+  color: #67e8f9 !important;
+  text-shadow: 0 0 12px #06b6d4aa;
+}
+
+.continue-panel .continue-button {
+  border: 1px solid #a78bfa !important;
+  background: linear-gradient(100deg, #7e22ce, #4f46e5, #087eaa) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 0 15px #8b5cf677,
+    0 0 28px #06b6d433 !important;
+  transition: all 0.25s ease !important;
+}
+
+.continue-panel .continue-button:hover {
+  filter: brightness(1.2) !important;
+  box-shadow:
+    0 0 22px #a855f7aa,
+    0 0 38px #06b6d477 !important;
+  transform: translateY(-2px);
+}
+
+/* =========================================
+   QUICK ACTIONS — PREMIUM NEON CARDS
+========================================= */
+
+.home-panel.quick-actions-panel {
+  border: 1.5px solid #8b5cf6 !important;
+  background:
+    radial-gradient(ellipse at 0% 0%, #9333ea25, transparent 45%),
+    radial-gradient(ellipse at 100% 100%, #06b6d425, transparent 45%),
+    linear-gradient(135deg, #101638, #111d42 60%, #082b45) !important;
+  box-shadow:
+    0 0 18px #8b5cf655,
+    0 0 32px #06b6d433,
+    inset 0 1px 0 #ffffff22 !important;
+}
+
+.quick-actions-panel .panel-kicker {
+  color: #67e8f9 !important;
+  text-shadow: 0 0 12px #06b6d4aa;
+}
+
+.quick-actions-panel .home-panel-heading h3 {
+  color: #ffffff !important;
+  text-shadow: 0 0 16px #a78bfa88;
+}
+
+.quick-actions-grid .quick-action {
+  border: 1px solid #8b5cf677 !important;
+  border-radius: 16px !important;
+  background: linear-gradient(
+    135deg,
+    #54218a55,
+    #153b6b66,
+    #082b4555
+  ) !important;
+  box-shadow:
+    0 0 12px #8b5cf633,
+    inset 0 1px 0 #ffffff22 !important;
+  transition: all 0.25s ease !important;
+}
+
+.quick-actions-grid .quick-action:hover {
+  border-color: #67e8f9 !important;
+  box-shadow:
+    0 0 18px #a855f788,
+    0 0 30px #06b6d455 !important;
+  transform: translateY(-4px);
+}
+
+.quick-action-icon {
+  filter: drop-shadow(0 0 9px currentColor);
+}
+
+.quick-action-icon.icon-violet {
+  color: #d8b4fe !important;
+  text-shadow: 0 0 12px #a855f7;
+}
+
+.quick-action-icon.icon-blue {
+  color: #7dd3fc !important;
+  text-shadow: 0 0 12px #0ea5e9;
+}
+
+.quick-action-icon.icon-green {
+  color: #6ee7b7 !important;
+  text-shadow: 0 0 12px #10b981;
+}
+
+.quick-action-icon.icon-amber {
+  color: #fcd34d !important;
+  text-shadow: 0 0 12px #f59e0b;
+}
+
+.quick-action strong {
+  color: #ffffff !important;
+  text-shadow: 0 0 9px #ffffff33;
+}
+
+.quick-action small {
+  color: #dbeafe !important;
+}
+
+.quick-action-arrow {
+  color: #67e8f9 !important;
+  text-shadow: 0 0 12px #06b6d4;
+}
+
+/* =========================================
+   RECENT QUIZ ACTIVITY — NEON DESIGN
+========================================= */
+
+.home-panel.recent-quizzes-panel {
+  border: 1.5px solid #06b6d4 !important;
+  border-radius: 22px !important;
+  background:
+    radial-gradient(ellipse at 0% 0%, #7e22ce33, transparent 45%),
+    radial-gradient(ellipse at 100% 100%, #06b6d433, transparent 45%),
+    linear-gradient(135deg, #101638, #111d42 60%, #082b45) !important;
+  box-shadow:
+    0 0 18px #8b5cf655,
+    0 0 32px #06b6d444,
+    inset 0 1px 0 #ffffff22 !important;
+}
+
+.recent-quizzes-panel .panel-kicker {
+  color: #67e8f9 !important;
+  text-shadow: 0 0 12px #06b6d4aa;
+  letter-spacing: 2px;
+}
+
+.recent-quizzes-panel .home-panel-heading h3 {
+  color: #ffffff !important;
+  text-shadow: 0 0 15px #a78bfa88;
+}
+
+.recent-quizzes-panel .text-action {
+  color: #67e8f9 !important;
+  text-shadow: 0 0 10px #06b6d488;
+  transition: all 0.25s ease !important;
+}
+
+.recent-quizzes-panel .text-action:hover {
+  color: #ffffff !important;
+  text-shadow: 0 0 15px #22d3ee;
+}
+
+.recent-quiz-list {
+  display: grid;
+  gap: 12px;
+}
+
+.recent-quiz-row {
+  border: 1px solid #8b5cf655 !important;
+  border-radius: 13px;
+  padding: 13px;
+  background: linear-gradient(110deg, #54218a33, #123b6b55) !important;
+  box-shadow: 0 0 12px #8b5cf633;
+  transition: all 0.25s ease;
+}
+
+.recent-quiz-row:hover {
+  border-color: #67e8f9 !important;
+  box-shadow: 0 0 18px #06b6d466;
+}
+
+.recent-quiz-copy strong {
+  color: #ffffff !important;
+  text-shadow: 0 0 8px #a78bfa55;
+}
+
+.recent-quiz-copy small {
+  color: #cbd5ff !important;
+}
+
+.recent-quiz-result strong {
+  color: #67e8f9 !important;
+  text-shadow: 0 0 12px #06b6d4aa;
+}
+
+.mini-progress-track {
+  overflow: hidden;
+  background: #080f2b !important;
+  border: 1px solid #8b5cf655;
+  border-radius: 20px;
+}
+
+.mini-progress-track span {
+  background: linear-gradient(90deg, #a855f7, #6366f1, #22d3ee) !important;
+  box-shadow: 0 0 12px #22d3eeaa;
+}
+
+.empty-activity-state {
+  border: 1px dashed #8b5cf688;
+  border-radius: 16px;
+  padding: 20px;
+  background: #111d4233;
+  text-align: center;
+}
+
+.empty-activity-state .empty-state-mark {
+  color: #67e8f9 !important;
+  font-size: 30px;
+  text-shadow: 0 0 16px #06b6d4;
+}
+
+.empty-activity-state p {
+  color: #dbeafe !important;
+  line-height: 1.7;
+}
+
+.empty-activity-state .text-action {
+  color: #e9d5ff !important;
+  font-weight: 700;
+}
+
+/* =========================================
+   KEEP YOUR MOMENTUM — NEON AURORA DESIGN
+========================================= */
+
+.home-panel.next-steps-panel {
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid #c084fc !important;
+  border-radius: 22px !important;
+  background:
+    radial-gradient(ellipse at 0% 0%, #9333ea44, transparent 48%),
+    radial-gradient(ellipse at 100% 100%, #06b6d433, transparent 48%),
+    linear-gradient(135deg, #101638, #111d42 55%, #082b45) !important;
+  box-shadow:
+    0 0 18px #a855f766,
+    0 0 36px #06b6d444,
+    inset 0 1px 0 #ffffff33 !important;
+}
+
+.next-steps-panel .panel-kicker {
+  color: #e879f9 !important;
+  text-shadow: 0 0 14px #d946ef99;
+  letter-spacing: 2px;
+}
+
+.next-steps-panel .home-panel-heading h3 {
+  color: #ffffff !important;
+  text-shadow: 0 0 18px #a78bfa99;
+}
+
+.next-steps-panel .next-step-copy {
+  color: #dbeafe !important;
+  line-height: 1.8;
+}
+
+.next-steps-panel .full-width-action {
+  border: 1px solid #a78bfa !important;
+  background: linear-gradient(100deg, #7e22ce, #4f46e5, #087eaa) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 0 16px #8b5cf677,
+    0 0 28px #06b6d444 !important;
+  transition: all 0.25s ease !important;
+}
+
+.next-steps-panel .full-width-action:hover {
+  filter: brightness(1.2) !important;
+  box-shadow:
+    0 0 22px #a855f7aa,
+    0 0 38px #06b6d477 !important;
+  transform: translateY(-3px);
+}
+
+.next-steps-panel .plain-action {
+  color: #67e8f9 !important;
+  text-shadow: 0 0 10px #06b6d488;
+  transition: all 0.25s ease !important;
+}
+
+.next-steps-panel .plain-action:hover {
+  color: #ffffff !important;
+  text-shadow: 0 0 16px #22d3ee;
+}
+
+.next-steps-panel button:focus-visible {
+  outline: 2px solid #67e8f9 !important;
+  outline-offset: 4px;
+}
+
+/* REDUCED MOTION */
+@media (prefers-reduced-motion: reduce) {
+  .next-steps-panel button {
+    transition: none !important;
+  }
+}
+
+/* ==========================================
+   AI LEARNMATE — PREMIUM FEATURE CARDS
+   Three distinct luxury neon identities
+   ========================================== */
+
+/* Shared card styling */
+.ai-performance-card,
+.mistake-mastery-card,
+.simulation-lab-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 24px;
+  transition:
+    box-shadow 0.35s ease,
+    border-color 0.35s ease,
+    background 0.35s ease;
+}
+
+/* Shared subtle light effect */
+.ai-performance-card::before,
+.mistake-mastery-card::before,
+.simulation-lab-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.75;
+  background:
+    linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.07),
+      transparent 42%,
+      rgba(255, 255, 255, 0.025)
+    );
+}
+
+.ai-performance-content,
+.mistake-mastery-content,
+.simulation-lab-content,
+.ai-performance-icon,
+.mistake-mastery-icon,
+.simulation-lab-icon {
+  position: relative;
+  z-index: 1;
+}
+
+/* ==========================================
+   1. AI PERFORMANCE ANALYSIS
+   EMERALD + CHAMPAGNE GOLD
+   ========================================== */
+
+.ai-performance-card {
+  background:
+    radial-gradient(
+      ellipse at 90% 10%,
+      rgba(44, 190, 133, 0.24),
+      transparent 45%
+    ),
+    radial-gradient(
+      ellipse at 5% 100%,
+      rgba(220, 177, 100, 0.13),
+      transparent 48%
+    ),
+    linear-gradient(135deg, #071f1b, #0b3028 55%, #10251f);
+
+  border: 1px solid rgba(90, 211, 157, 0.42);
+
+  box-shadow:
+    0 12px 38px rgba(0, 0, 0, 0.25),
+    0 0 22px rgba(34, 197, 135, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.ai-performance-card:hover {
+  border-color: rgba(229, 194, 125, 0.75);
+
+  box-shadow:
+    0 16px 45px rgba(0, 0, 0, 0.32),
+    0 0 30px rgba(38, 210, 143, 0.2),
+    0 0 18px rgba(229, 194, 125, 0.12);
+}
+
+.ai-performance-label {
+  color: #e7c982;
+  letter-spacing: 2px;
+  font-weight: 700;
+  text-shadow: 0 0 14px rgba(231, 201, 130, 0.3);
+}
+
+.ai-performance-card h2 {
+  color: #f2fff8;
+  text-shadow: 0 0 22px rgba(64, 220, 153, 0.18);
+}
+
+.ai-performance-card p {
+  color: #c1ddd0;
+}
+
+.ai-performance-icon {
+  color: #e6c77f;
+  text-shadow:
+    0 0 14px rgba(230, 199, 127, 0.65),
+    0 0 35px rgba(39, 210, 141, 0.35);
+}
+
+.ai-performance-button {
+  background: linear-gradient(110deg, #168b63, #27bd83);
+  color: #ffffff;
+  border: 1px solid rgba(227, 198, 133, 0.55);
+  box-shadow: 0 0 18px rgba(39, 189, 131, 0.25);
+  transition: all 0.3s ease;
+}
+
+.ai-performance-button:hover {
+  background: linear-gradient(110deg, #20a978, #42d69a);
+  box-shadow: 0 0 25px rgba(39, 211, 145, 0.42);
+}
+
+/* ==========================================
+   2. AI MISTAKE-TO-MASTERY
+   BURGUNDY + ROSE GOLD
+   ========================================== */
+
+.mistake-mastery-card {
+  background:
+    radial-gradient(
+      ellipse at 90% 10%,
+      rgba(190, 78, 111, 0.25),
+      transparent 45%
+    ),
+    radial-gradient(
+      ellipse at 5% 100%,
+      rgba(215, 158, 147, 0.14),
+      transparent 48%
+    ),
+    linear-gradient(135deg, #260d19, #451525 55%, #29101e);
+
+  border: 1px solid rgba(210, 132, 145, 0.45);
+
+  box-shadow:
+    0 12px 38px rgba(0, 0, 0, 0.25),
+    0 0 22px rgba(190, 67, 105, 0.13),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.mistake-mastery-card:hover {
+  border-color: rgba(235, 174, 163, 0.8);
+
+  box-shadow:
+    0 16px 45px rgba(0, 0, 0, 0.32),
+    0 0 30px rgba(198, 76, 113, 0.23),
+    0 0 18px rgba(235, 174, 163, 0.13);
+}
+
+.mistake-mastery-label {
+  color: #e9b3a8;
+  letter-spacing: 2px;
+  font-weight: 700;
+  text-shadow: 0 0 14px rgba(233, 179, 168, 0.3);
+}
+
+.mistake-mastery-card h2 {
+  color: #fff4f2;
+  text-shadow: 0 0 22px rgba(211, 111, 132, 0.2);
+}
+
+.mistake-mastery-card p {
+  color: #e1c2c8;
+}
+
+.mistake-mastery-icon {
+  color: #e7b3a6;
+  text-shadow:
+    0 0 14px rgba(231, 179, 166, 0.65),
+    0 0 35px rgba(196, 72, 111, 0.35);
+}
+
+.mistake-mastery-button {
+  background: linear-gradient(110deg, #8f294d, #c15b75);
+  color: #ffffff;
+  border: 1px solid rgba(235, 179, 166, 0.6);
+  box-shadow: 0 0 18px rgba(193, 91, 117, 0.25);
+  transition: all 0.3s ease;
+}
+
+.mistake-mastery-button:hover {
+  background: linear-gradient(110deg, #aa365e, #df8294);
+  box-shadow: 0 0 25px rgba(218, 115, 144, 0.4);
+}
+
+/* ==========================================
+   3. AI WHAT-IF SIMULATION LAB
+   OBSIDIAN + ELECTRIC LIME + TITANIUM
+   ========================================== */
+
+.simulation-lab-card {
+  background:
+    radial-gradient(
+      ellipse at 90% 10%,
+      rgba(176, 255, 48, 0.18),
+      transparent 43%
+    ),
+    radial-gradient(
+      ellipse at 5% 100%,
+      rgba(162, 178, 190, 0.13),
+      transparent 48%
+    ),
+    linear-gradient(135deg, #090d0c, #171e1b 55%, #080c0b);
+
+  border: 1px solid rgba(181, 229, 119, 0.42);
+
+  box-shadow:
+    0 12px 38px rgba(0, 0, 0, 0.3),
+    0 0 22px rgba(174, 255, 52, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+.simulation-lab-card:hover {
+  border-color: rgba(196, 255, 105, 0.8);
+
+  box-shadow:
+    0 16px 45px rgba(0, 0, 0, 0.38),
+    0 0 32px rgba(181, 255, 55, 0.2),
+    0 0 18px rgba(183, 196, 207, 0.12);
+}
+
+.simulation-lab-label {
+  color: #c4f879;
+  letter-spacing: 2px;
+  font-weight: 700;
+  text-shadow: 0 0 14px rgba(196, 248, 121, 0.35);
+}
+
+.simulation-lab-card h2 {
+  color: #f4f7f4;
+  text-shadow: 0 0 22px rgba(184, 255, 67, 0.17);
+}
+
+.simulation-lab-card p {
+  color: #c4ceca;
+}
+
+.simulation-lab-icon {
+  color: #c5f879;
+  text-shadow:
+    0 0 14px rgba(197, 248, 121, 0.7),
+    0 0 35px rgba(181, 255, 55, 0.35);
+}
+
+.simulation-lab-button {
+  background: linear-gradient(110deg, #9acb35, #c5f65c);
+  color: #11180c;
+  border: 1px solid rgba(218, 255, 163, 0.65);
+  box-shadow: 0 0 18px rgba(181, 255, 55, 0.2);
+  transition: all 0.3s ease;
+}
+
+.simulation-lab-button:hover {
+  background: linear-gradient(110deg, #b4e94b, #d6ff7c);
+  box-shadow: 0 0 27px rgba(181, 255, 55, 0.4);
+}
+
+/* ==========================================
+   KEYBOARD ACCESSIBILITY
+   ========================================== */
+
+.ai-performance-button:focus-visible,
+.mistake-mastery-button:focus-visible,
+.simulation-lab-button:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 4px;
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .ai-performance-card,
+  .mistake-mastery-card,
+  .simulation-lab-card,
+  .ai-performance-button,
+  .mistake-mastery-button,
+  .simulation-lab-button {
+    transition: none;
+  }
+}
+
