@@ -6762,3 +6762,145 @@ box-shadow:
   }
 }
 
+/* ==========================================
+   AI FEATURE CARDS — BRIGHTER NEON VERSION
+   ========================================== */
+
+/* PERFORMANCE ANALYSIS — BRIGHT EMERALD + GOLD */
+
+.ai-performance-card {
+  background:
+    radial-gradient(ellipse at 85% 10%,
+      rgba(80, 255, 180, 0.32), transparent 55%),
+    linear-gradient(120deg,
+      #104c38 0%,
+      #176348 48%,
+      #174b39 100%) !important;
+
+  border: 1px solid rgba(126, 255, 190, 0.75) !important;
+
+  box-shadow:
+    0 0 25px rgba(48, 230, 148, 0.25),
+    0 0 50px rgba(48, 230, 148, 0.12),
+    inset 0 0 35px rgba(100, 255, 180, 0.09) !important;
+}
+
+.ai-performance-card h2 {
+  color: #ffffff !important;
+}
+
+.ai-performance-card p {
+  color: #e0fff0 !important;
+}
+
+.ai-performance-label {
+  color: #ffe4a3 !important;
+}
+
+.ai-performance-icon {
+  color: #ffe09a !important;
+  text-shadow: 0 0 25px #f5d27b, 0 0 45px #36edaa !important;
+}
+
+
+/* MISTAKE-TO-MASTERY — BRIGHT BURGUNDY + ROSE GOLD */
+
+.mistake-mastery-card {
+  background:
+    radial-gradient(ellipse at 85% 10%,
+      rgba(255, 126, 166, 0.3), transparent 55%),
+    linear-gradient(120deg,
+      #571b35 0%,
+      #742744 48%,
+      #512039 100%) !important;
+
+  border: 1px solid rgba(255, 174, 190, 0.78) !important;
+
+  box-shadow:
+    0 0 25px rgba(239, 91, 142, 0.25),
+    0 0 50px rgba(239, 91, 142, 0.12),
+    inset 0 0 35px rgba(255, 155, 180, 0.09) !important;
+}
+
+.mistake-mastery-card h2 {
+  color: #fff7fa !important;
+}
+
+.mistake-mastery-card p {
+  color: #ffe0e9 !important;
+}
+
+.mistake-mastery-label {
+  color: #ffd0c6 !important;
+}
+
+.mistake-mastery-icon {
+  color: #ffc0bd !important;
+  text-shadow: 0 0 25px #ffb6c1, 0 0 45px #ed6b9c !important;
+}
+
+
+/* SIMULATION LAB — BRIGHT OBSIDIAN + ELECTRIC LIME */
+
+.simulation-lab-card {
+  background:
+    radial-gradient(ellipse at 85% 10%,
+      rgba(198, 255, 72, 0.3), transparent 55%),
+    linear-gradient(120deg,
+      #202b1b 0%,
+      #344523 48%,
+      #202c1b 100%) !important;
+
+  border: 1px solid rgba(211, 255, 130, 0.78) !important;
+
+  box-shadow:
+    0 0 25px rgba(190, 255, 75, 0.24),
+    0 0 50px rgba(190, 255, 75, 0.12),
+    inset 0 0 35px rgba(210, 255, 120, 0.08) !important;
+}
+
+.simulation-lab-card h2 {
+  color: #ffffff !important;
+}
+
+.simulation-lab-card p {
+  color: #eff5e8 !important;
+}
+
+.simulation-lab-label {
+  color: #d8ff91 !important;
+}
+
+.simulation-lab-icon {
+  color: #d5ff82 !important;
+  text-shadow: 0 0 25px #c9ff69, 0 0 45px #a5ff25 !important;
+}
+
+
+/* BRIGHTER BUTTONS */
+
+.ai-performance-button {
+  background: linear-gradient(110deg, #20b77e, #48e6a5) !important;
+  box-shadow: 0 0 25px rgba(54, 235, 160, 0.4) !important;
+}
+
+.mistake-mastery-button {
+  background: linear-gradient(110deg, #bd426f, #e77e9c) !important;
+  box-shadow: 0 0 25px rgba(239, 112, 157, 0.4) !important;
+}
+
+.simulation-lab-button {
+  background: linear-gradient(110deg, #b5ed43, #dcff83) !important;
+  box-shadow: 0 0 25px rgba(197, 255, 86, 0.4) !important;
+}
+
+
+/* STRONGER HOVER GLOW */
+
+.ai-performance-card:hover,
+.mistake-mastery-card:hover,
+.simulation-lab-card:hover {
+  filter: brightness(1.12);
+}
+
+
